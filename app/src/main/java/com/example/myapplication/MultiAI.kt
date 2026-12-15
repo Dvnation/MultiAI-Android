@@ -677,8 +677,8 @@ fun SwipeableApp(onSignOut: () -> Unit = {}, onViewOnboarding: () -> Unit = {}) 
                 val platformColors = listOf(
                     Color(0xFF4285F4), // Gemini
                     Color(0xFFFF6D00), // Hugging Face
-                    Color(0xFF00B86B), // OpenRouter
-                    Color(0xFF6D5DFB), // Cerebras
+                    Color(0xFF6D5DFB), // OpenRouter
+                    Color(0xFFF45B45), // Cerebras
                     Color(0xFF8B5CF6)  // Judge AI
                 )
 
