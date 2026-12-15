@@ -171,108 +171,125 @@ suspend fun getGeminiResponse(history: List<MessageData>): String {
             "gemini-3.5-flash-lite"
         )
 
-        var lastErrorMsg = "Gemini AI is temporarily unavailable."
+        var lastErrorMsg = "Gemini is temporarily unavailable. Please try again shortly."
 
+        // Retry transient failures twice per model, then move to the next model.
+        // Delays use exponential backoff with small jitter to avoid retry spikes.
         for (modelName in geminiModels) {
+            var modelUnavailable = false
 
-            try {
+            for (attempt in 0..2) {
+                var waitBeforeRetryMs: Long? = null
 
-                val url =
-                    "https://generativelanguage.googleapis.com/v1beta/models/$modelName:generateContent"
+                try {
+                    val url =
+                        "https://generativelanguage.googleapis.com/v1beta/models/$modelName:generateContent"
 
-                val request = Request.Builder()
-                    .url(url)
-                    .addHeader("x-goog-api-key", geminiApiKey)
-                    .addHeader("Content-Type", "application/json")
-                    .post(requestBody)
-                    .build()
+                    val request = Request.Builder()
+                        .url(url)
+                        .addHeader("x-goog-api-key", geminiApiKey)
+                        .addHeader("Content-Type", "application/json")
+                        .post(requestBody)
+                        .build()
 
-                sharedOkHttpClient.newCall(request).execute().use { response ->
+                    sharedOkHttpClient.newCall(request).execute().use { response ->
+                        val responseText = response.body?.string() ?: ""
 
-                    val responseText = response.body?.string() ?: ""
+                        if (response.isSuccessful) {
+                            val jsonElement = Json.parseToJsonElement(responseText)
+                            val candidates = jsonElement
+                                .jsonObject["candidates"]
+                                ?.jsonArray
 
-                    if (response.isSuccessful) {
+                            val rawAnswer = candidates
+                                ?.firstOrNull()
+                                ?.jsonObject
+                                ?.get("content")
+                                ?.jsonObject
+                                ?.get("parts")
+                                ?.jsonArray
+                                ?.mapNotNull { part ->
+                                    part.jsonObject["text"]
+                                        ?.jsonPrimitive
+                                        ?.content
+                                }
+                                ?.joinToString("\n")
+                                ?.trim()
+                                ?: ""
 
-                        val jsonElement =
-                            Json.parseToJsonElement(responseText)
-
-                        val candidates = jsonElement
-                            .jsonObject["candidates"]
-                            ?.jsonArray
-
-                        val rawAnswer = candidates
-                            ?.firstOrNull()
-                            ?.jsonObject
-                            ?.get("content")
-                            ?.jsonObject
-                            ?.get("parts")
-                            ?.jsonArray
-                            ?.mapNotNull { part ->
-                                part.jsonObject["text"]
-                                    ?.jsonPrimitive
-                                    ?.content
-                            }
-                            ?.joinToString("\n")
-                            ?.trim()
-                            ?: ""
-
-                        if (rawAnswer.isNotBlank()) {
-                            return@withContext cleanResponseText(rawAnswer)
-                        }
-
-                        lastErrorMsg =
-                            "Gemini returned an empty response. Please try again."
-
-                    } else {
-
-                        Log.e(
-                            "GeminiAPI",
-                            "Model: $modelName | HTTP ${response.code} | $responseText"
-                        )
-
-                        when (response.code) {
-
-                            400 -> {
-                                lastErrorMsg =
-                                    "Gemini request error (400): $responseText"
-                                return@withContext lastErrorMsg
+                            if (rawAnswer.isNotBlank()) {
+                                return@withContext cleanResponseText(rawAnswer)
                             }
 
-                            401, 403 -> {
-                                lastErrorMsg =
-                                    "Gemini authentication error (${response.code}). Check your API key and Google AI Studio access."
-                                return@withContext lastErrorMsg
-                            }
+                            lastErrorMsg =
+                                "Gemini returned an empty response. Please try again."
+                        } else {
+                            Log.e(
+                                "GeminiAPI",
+                                "Model: $modelName | Attempt: ${attempt + 1} | HTTP ${response.code} | $responseText"
+                            )
 
-                            404 -> {
-                                lastErrorMsg =
-                                    "Gemini model $modelName is unavailable. Trying the next model."
-                            }
+                            when (response.code) {
+                                400 -> {
+                                    return@withContext "Gemini request error (400). Please check the request and try again."
+                                }
 
-                            429, 503 -> {
-                                lastErrorMsg =
-                                    "Gemini is busy or rate limited (${response.code}). Trying the next model."
-                            }
+                                401, 403 -> {
+                                    return@withContext "Gemini authentication error (${response.code}). Check your API key and Google AI Studio access."
+                                }
 
-                            else -> {
-                                lastErrorMsg =
-                                    "Gemini API error (${response.code}): $responseText"
-                                return@withContext lastErrorMsg
+                                404 -> {
+                                    lastErrorMsg = "Gemini model $modelName is unavailable."
+                                    modelUnavailable = true
+                                }
+
+                                408, 429, 500, 502, 503, 504 -> {
+                                    lastErrorMsg = when (response.code) {
+                                        429 -> "Gemini is temporarily rate-limited (429)."
+                                        503 -> "Gemini is temporarily busy (503)."
+                                        else -> "Gemini service temporarily unavailable (${response.code})."
+                                    }
+
+                                    if (attempt < 2) {
+                                        val exponentialDelay = 1000L * (1L shl attempt)
+                                        val jitter = kotlin.random.Random.nextLong(0L, 251L)
+                                        val retryAfter = response.header("Retry-After")
+                                            ?.toLongOrNull()
+                                            ?.times(1000L)
+                                        waitBeforeRetryMs = (retryAfter ?: (exponentialDelay + jitter))
+                                            .coerceIn(1000L, 10000L)
+                                    }
+                                }
+
+                                else -> {
+                                    return@withContext "Gemini API error (${response.code}). Please try again later."
+                                }
                             }
                         }
                     }
+                } catch (e: Exception) {
+                    Log.e(
+                        "GeminiError",
+                        "Connection error on $modelName, attempt ${attempt + 1}",
+                        e
+                    )
+
+                    lastErrorMsg = "Gemini connection problem. Retrying..."
+                    if (attempt < 2) {
+                        val exponentialDelay = 1000L * (1L shl attempt)
+                        val jitter = kotlin.random.Random.nextLong(0L, 251L)
+                        waitBeforeRetryMs = exponentialDelay + jitter
+                    }
                 }
 
-            } catch (e: Exception) {
-
-                Log.e(
-                    "GeminiError",
-                    "Connection error on $modelName",
-                    e
-                )
-
-                lastErrorMsg =
-                    "Gemini connection error: ${e.localizedMessage ?: "Unable to connect"}"
+                if (modelUnavailable) break
+                if (waitBeforeRetryMs != null) {
+                    delay(waitBeforeRetryMs!!)
+                } else {
+                    // A successful HTTP response with no usable text is not
+                    // likely to improve by immediately repeating the same call.
+                    break
+                }
             }
         }
 
