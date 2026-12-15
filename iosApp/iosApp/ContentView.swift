@@ -178,10 +178,20 @@ private enum KeychainStore {
             kSecMatchLimit as String: kSecMatchLimitOne
         ]
         var result: CFTypeRef?
-        guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess,
-              let data = result as? Data,
-              let value = String(data: data, encoding: .utf8) else { return "" }
-        return value
+        if SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess,
+           let data = result as? Data,
+           let value = String(data: data, encoding: .utf8) {
+            return value
+        }
+
+        // Migrate any API key previously stored in UserDefaults.
+        let legacyKey = "multiai_\(account)_key"
+        let legacyValue = UserDefaults.standard.string(forKey: legacyKey) ?? ""
+        if !legacyValue.isEmpty {
+            save(legacyValue, for: account)
+            UserDefaults.standard.removeObject(forKey: legacyKey)
+        }
+        return legacyValue
     }
 
     static func save(_ value: String, for account: String) {
