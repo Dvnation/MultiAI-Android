@@ -108,7 +108,7 @@ suspend fun getCerebrasResponse(history: List<MessageData>): String {
         )
 
         val requestBody = payload.toString().toRequestBody("application/json; charset=utf-8".toMediaType())
-        val maxRetries = 6
+        val maxRetries = 2
 
         for (attempt in 1..maxRetries) {
             try {
@@ -157,22 +157,19 @@ suspend fun getCerebrasResponse(history: List<MessageData>): String {
                             delay(delayMs)
                         }
                     } else {
-                        Log.e("HFError", "Cerebras Error ${response.code}: $responseText")
+                        Log.e("CerebrasError", "Cerebras Error ${response.code}: $responseText")
+                        return@withContext "Cerebras request failed (${response.code}). Check the API key, model availability, and account limits."
                     }
                 }
             } catch (e: Exception) {
-                Log.e("HFConnectionError", "Cerebras attempt $attempt failed", e)
+                Log.e("CerebrasConnectionError", "Cerebras attempt $attempt failed", e)
                 if (attempt < maxRetries) {
                     delay(2000L * attempt)
                 }
             }
         }
 
-        return@withContext try {
-            getGeminiResponse(history)
-        } catch (e: Exception) {
-            "Cerebras is temporarily busy. Please try again in a moment."
-        }
+        return@withContext "Cerebras is temporarily unavailable or rate-limited. Please try again shortly."
     }
 }
 
