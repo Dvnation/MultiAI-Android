@@ -67,9 +67,15 @@ struct ContentView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 12) {
                         if replies.isEmpty {
-                            ContentUnavailableView("Start a conversation", systemImage: "bubble.left.and.bubble.right",
-                                description: Text("Ask \(multiSearchEnabled ? "all configured providers" : activeProvider) a question."))
-                                .padding(.top, 45)
+                            VStack(spacing: 10) {
+                                Image(systemName: "bubble.left.and.bubble.right")
+                                    .font(.system(size: 34)).foregroundStyle(accent)
+                                Text("Start a conversation").font(.headline)
+                                Text("Ask \(multiSearchEnabled ? "all configured providers" : activeProvider) a question.")
+                                    .font(.caption).foregroundStyle(.secondary)
+                            }
+                            .frame(maxWidth: .infinity)
+                            .padding(.top, 55)
                         }
                         ForEach(replies) { reply in
                             VStack(alignment: .leading, spacing: 8) {
@@ -96,10 +102,10 @@ struct ContentView: View {
             .background(Color(.systemBackground))
             .toolbar(.hidden, for: .navigationBar)
             .sheet(isPresented: $showSettings) { settingsSheet }
-            .onChange(of: geminiKey) { KeychainStore.save(geminiKey, for: "gemini") }
-            .onChange(of: huggingFaceKey) { KeychainStore.save(huggingFaceKey, for: "huggingface") }
-            .onChange(of: openRouterKey) { KeychainStore.save(openRouterKey, for: "openrouter") }
-            .onChange(of: cerebrasKey) { KeychainStore.save(cerebrasKey, for: "cerebras") }
+            .onChange(of: geminiKey) { newValue in KeychainStore.save(newValue, for: "gemini") }
+            .onChange(of: huggingFaceKey) { newValue in KeychainStore.save(newValue, for: "huggingface") }
+            .onChange(of: openRouterKey) { newValue in KeychainStore.save(newValue, for: "openrouter") }
+            .onChange(of: cerebrasKey) { newValue in KeychainStore.save(newValue, for: "cerebras") }
         }
         .tint(accent)
     }
@@ -137,13 +143,13 @@ struct ContentView: View {
     private func request(_ provider: String, prompt: String) async -> String {
         switch provider {
         case "Gemini":
-            return await AiService.shared.fetchGeminiAiResponse(prompt: prompt, apiKey: geminiKey)
+            return (try? await AiService.shared.fetchGeminiAiResponse(prompt: prompt, apiKey: geminiKey)) ?? "Gemini request failed. Please try again."
         case "Hugging Face":
-            return await AiService.shared.fetchHuggingFaceAiResponse(prompt: prompt, apiKey: huggingFaceKey)
+            return (try? await AiService.shared.fetchHuggingFaceAiResponse(prompt: prompt, apiKey: huggingFaceKey)) ?? "Hugging Face request failed. Please try again."
         case "OpenRouter":
-            return await AiService.shared.fetchOpenRouterAiResponse(prompt: prompt, apiKey: openRouterKey)
+            return (try? await AiService.shared.fetchOpenRouterAiResponse(prompt: prompt, apiKey: openRouterKey)) ?? "OpenRouter request failed. Please try again."
         default:
-            return await AiService.shared.fetchCerebrasAiResponse(prompt: prompt, apiKey: cerebrasKey)
+            return (try? await AiService.shared.fetchCerebrasAiResponse(prompt: prompt, apiKey: cerebrasKey)) ?? "Cerebras request failed. Please try again."
         }
     }
 
