@@ -577,7 +577,14 @@ fun getChatSessions(context: Context): List<ChatSession> {
     val prefs = context.getSharedPreferences("chat_sessions", Context.MODE_PRIVATE)
     val jsonStr = prefs.getString("sessions_list", null) ?: return emptyList()
     return try {
-        Json.decodeFromString<List<ChatSession>>(jsonStr)
+        val stored = Json.decodeFromString<List<ChatSession>>(jsonStr)
+        val migrated = stored.map { session ->
+            if (session.platform == "Grok") session.copy(platform = "OpenRouter") else session
+        }
+        if (migrated != stored) {
+            prefs.edit().putString("sessions_list", Json.encodeToString(migrated)).apply()
+        }
+        migrated
     } catch (e: Exception) {
         emptyList()
     }
@@ -652,7 +659,15 @@ fun saveActiveChat(context: Context, platform: String, messages: List<MessageDat
 
 fun getActiveChat(context: Context, platform: String): List<MessageData> {
     val prefs = context.getSharedPreferences("active_chats", Context.MODE_PRIVATE)
-    val jsonStr = prefs.getString("active_$platform", null) ?: return emptyList()
+    var jsonStr = prefs.getString("active_$platform", null)
+    if (jsonStr == null && platform == "OpenRouter") {
+        // Keep existing Grok-labelled conversations when moving to OpenRouter.
+        jsonStr = prefs.getString("active_Grok", null)
+        if (jsonStr != null) {
+            prefs.edit().putString("active_OpenRouter", jsonStr).remove("active_Grok").apply()
+        }
+    }
+    jsonStr ?: return emptyList()
     return try {
         Json.decodeFromString<List<MessageData>>(jsonStr)
     } catch (e: Exception) {
