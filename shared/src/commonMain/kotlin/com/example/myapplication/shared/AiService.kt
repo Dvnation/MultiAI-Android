@@ -75,5 +75,5 @@ object AiService {
         openAiCompatible("Hugging Face", "https://router.huggingface.co/v1/chat/completions", "Qwen/Qwen3-4B-Thinking-2507", apiKey, prompt)
 
     suspend fun fetchCerebrasAiResponse(prompt: String, apiKey: String): String =
-        openAiCompatible("Cerebras", "https://api.cerebras.ai/v1/chat/completions", "llama3.1-8b", apiKey, prompt)
+        openAiCompatible("Cerebras", "https://api.cerebras.ai/v1/chat/completions", "gpt-oss-120b", apiKey, prompt)
 }
