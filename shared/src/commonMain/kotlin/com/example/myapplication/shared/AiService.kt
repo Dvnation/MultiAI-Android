@@ -68,7 +68,7 @@ object AiService {
         }
     }
 
-    suspend fun fetchGrokAiResponse(prompt: String, apiKey: String): String =
+    suspend fun fetchOpenRouterAiResponse(prompt: String, apiKey: String): String =
         openAiCompatible("OpenRouter", "https://openrouter.ai/api/v1/chat/completions", "openai/gpt-oss-20b", apiKey, prompt)
 
     suspend fun fetchHuggingFaceAiResponse(prompt: String, apiKey: String): String =
