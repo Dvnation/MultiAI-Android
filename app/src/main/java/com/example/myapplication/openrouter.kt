@@ -191,7 +191,7 @@ fun OpenRouterNav(
     ) {
         if (isPressed) {
             ChatStructure(
-                nav = Color(0xFF008A50),
+                nav = Color(0xFF5B5CE2),
                 platformName = "OpenRouter",
                 searchWord = searchWord,
                 onSearchWordChange = onSearchWordChange,
@@ -222,7 +222,7 @@ fun OpenRouterNav(
                             modifier = Modifier
                                 .size(62.dp)
                                 .clip(CircleShape)
-                                .background(Color(0xFFE6FBF1)),
+                                .background(Color(0xFFEEF0FF)),
                             contentAlignment = Alignment.Center
                         ) {
                             Text("⚡", fontSize = 30.sp)
@@ -232,13 +232,13 @@ fun OpenRouterNav(
 
                         Surface(
                             shape = RoundedCornerShape(50),
-                            color = Color(0xFFE6FBF1)
+                            color = Color(0xFFEEF0FF)
                         ) {
                             Text(
-                                text = "GROK ENGINE",
+                                text = "OPENROUTER ENGINE",
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.ExtraBold,
-                                color = Color(0xFF008A50),
+                                color = Color(0xFF5B5CE2),
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
                             )
                         }
@@ -246,7 +246,7 @@ fun OpenRouterNav(
                         Spacer(modifier = Modifier.height(10.dp))
 
                         Text(
-                            text = "GROK AI SEARCH",
+                            text = "OPENROUTER AI SEARCH",
                             fontSize = 24.sp,
                             fontWeight = FontWeight.ExtraBold,
                             color = Color(0xFF111827),
@@ -273,7 +273,7 @@ fun OpenRouterNav(
                                 .fillMaxWidth()
                                 .height(52.dp),
                             shape = RoundedCornerShape(18.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00B86B))
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF5B5CE2))
                         ) {
                             Text(
                                 text = "Search with OpenRouter 🚀",
@@ -317,7 +317,7 @@ fun CerebrasNav(
     ) {
         if (isPressed) {
             ChatStructure(
-                nav = Color(0xFF6D5DFB),
+                nav = Color(0xFF5B5CE2),
                 platformName = "Cerebras",
                 searchWord = searchWord,
                 onSearchWordChange = onSearchWordChange,
@@ -348,7 +348,7 @@ fun CerebrasNav(
                             modifier = Modifier
                                 .size(62.dp)
                                 .clip(CircleShape)
-                                .background(Color(0xFFEDEBFF)),
+                                .background(Color(0xFFEEF0FF)),
                             contentAlignment = Alignment.Center
                         ) {
                             Text("⚡", fontSize = 30.sp)
@@ -358,13 +358,13 @@ fun CerebrasNav(
 
                         Surface(
                             shape = RoundedCornerShape(50),
-                            color = Color(0xFFEDEBFF)
+                            color = Color(0xFFEEF0FF)
                         ) {
                             Text(
                                 text = "CEREBRAS ENGINE",
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.ExtraBold,
-                                color = Color(0xFF6D5DFB),
+                                color = Color(0xFF5B5CE2),
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
                             )
                         }
@@ -399,7 +399,7 @@ fun CerebrasNav(
                                 .fillMaxWidth()
                                 .height(52.dp),
                             shape = RoundedCornerShape(18.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF6D5DFB))
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF5B5CE2))
                         ) {
                             Text(
                                 text = "Search with Cerebras 🚀",
