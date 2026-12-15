@@ -149,7 +149,7 @@ struct ContentView: View {
                 switch selectedTab {
                 case 0: result = await AiService.shared.fetchGeminiAiResponse(prompt: prompt, apiKey: geminiKey)
                 case 1: result = await AiService.shared.fetchHuggingFaceAiResponse(prompt: prompt, apiKey: huggingFaceKey)
-                case 2: result = await AiService.shared.fetchGrokAiResponse(prompt: prompt, apiKey: openRouterKey)
+                case 2: result = await AiService.shared.fetchOpenRouterAiResponse(prompt: prompt, apiKey: openRouterKey)
                 default: result = await AiService.shared.fetchCerebrasAiResponse(prompt: prompt, apiKey: cerebrasKey)
                 }
                 results = [ProviderReply(name: activeProvider, text: result)]
