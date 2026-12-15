@@ -697,6 +697,55 @@ fun getCurrentTime(): String {
     return sdf.format(Date())
 }
 
+private fun providerKeyFor(name: String): String = when (name) {
+    "Gemini" -> AppKeyStore.get("gemini")
+    "Hugging Face" -> AppKeyStore.get("huggingface")
+    "OpenRouter" -> AppKeyStore.get("openrouter")
+    "Cerebras" -> AppKeyStore.get("cerebras")
+    else -> ""
+}
+
+private fun isProviderFailure(text: String): Boolean {
+    val value = text.lowercase(Locale.ROOT)
+    return listOf(
+        "api error", "request failed", "connection error", "temporarily unavailable",
+        "rate-limited", "rate limited", "not configured", "empty response",
+        "please configure", "error:"
+    ).any(value::contains)
+}
+
+/** Try the selected provider first, then configured alternatives. */
+private suspend fun getSmartAiResponse(
+    selectedProvider: String,
+    history: List<MessageData>,
+    onFallbackStarted: () -> Unit = {}
+): String {
+    val providers = listOf("Gemini", "Hugging Face", "OpenRouter", "Cerebras")
+    val order = listOf(selectedProvider) + providers.filter { it != selectedProvider }
+    var attemptedProvider = false
+    var lastFailure = ""
+
+    for (provider in order) {
+        if (providerKeyFor(provider).isBlank()) continue
+        if (attemptedProvider) onFallbackStarted()
+        attemptedProvider = true
+
+        val response = when (provider) {
+            "Gemini" -> getGeminiResponse(history)
+            "Hugging Face" -> getHuggingFaceResponse(history)
+            "OpenRouter" -> getOpenRouterResponse(history)
+            "Cerebras" -> getCerebrasResponse(history)
+            else -> continue
+        }
+        if (!isProviderFailure(response)) return response
+        lastFailure = response
+    }
+
+    return lastFailure.ifBlank {
+        "No AI provider is configured. Add at least one provider API key in Settings."
+    }
+}
+
 fun highlightText(fullText: String, query: String, highlightColor: Color = Color(0xFFFFE066)): AnnotatedString {
     if (query.isBlank()) return AnnotatedString(fullText)
 
@@ -749,6 +798,7 @@ fun ChatStructure(
     }
     var isRefreshing by remember { mutableStateOf(false) }
     var isLoading by remember { mutableStateOf(false) }
+    var isSwitchingProvider by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
 
@@ -819,13 +869,12 @@ fun ChatStructure(
                                         currentTime,
                                         false
                                     )
-                                    val response = when (platformName) {
-                                        "OpenRouter" -> getOpenRouterResponse(historyWithDoc)
-                                        "Gemini" -> getGeminiResponse(historyWithDoc)
-                                        "Hugging Face" -> getHuggingFaceResponse(historyWithDoc)
-                                        "Cerebras" -> getCerebrasResponse(historyWithDoc)
-                                        "Judge AI" -> getCloudflareJudgeResponse(historyWithDoc)
-                                        else -> getGeminiResponse(historyWithDoc)
+                                    val response = if (platformName == "Judge AI") {
+                                        getCloudflareJudgeResponse(historyWithDoc)
+                                    } else {
+                                        getSmartAiResponse(platformName, historyWithDoc) {
+                                            isSwitchingProvider = true
+                                        }
                                     }
                                     messages.add(MessageData(response, getCurrentTime(), true))
                                     onSearchWordChange("")
@@ -1226,13 +1275,12 @@ fun ChatStructure(
                             if (lastUserIndex >= 0) {
                                 val historyToResend = messages.take(lastUserIndex + 1).toList()
                                 isLoading = true
-                                val response = when (platformName) {
-                                    "Gemini" -> getGeminiResponse(historyToResend)
-                                    "Hugging Face" -> getHuggingFaceResponse(historyToResend)
-                                    "OpenRouter" -> getOpenRouterResponse(historyToResend)
-                                    "Cerebras" -> getCerebrasResponse(historyToResend)
-                                    "Judge AI" -> getCloudflareJudgeResponse(historyToResend)
-                                    else -> getGeminiResponse(historyToResend)
+                                val response = if (platformName == "Judge AI") {
+                                    getCloudflareJudgeResponse(historyToResend)
+                                } else {
+                                    getSmartAiResponse(platformName, historyToResend) {
+                                        isSwitchingProvider = true
+                                    }
                                 }
                                 messages.add(MessageData(response, getCurrentTime(), true))
                             }
@@ -1431,28 +1479,12 @@ fun ChatStructure(
                                                 isLoading = true
                                                 coroutineScope.launch {
                                                     try {
-                                                        val response = when (platformName) {
-                                                            "OpenRouter" -> getOpenRouterResponse(
-                                                                historyToResend
-                                                            )
-
-                                                            "Gemini" -> getGeminiResponse(
-                                                                historyToResend
-                                                            )
-
-                                                            "Hugging Face" -> getHuggingFaceResponse(
-                                                                historyToResend
-                                                            )
-
-                                                            "Cerebras" -> getCerebrasResponse(historyToResend)
-
-                                                            "Judge AI" -> getCloudflareJudgeResponse(
-                                                                historyToResend
-                                                            )
-
-                                                            else -> getGeminiResponse(
-                                                                historyToResend
-                                                            )
+                                                        val response = if (platformName == "Judge AI") {
+                                                            getCloudflareJudgeResponse(historyToResend)
+                                                        } else {
+                                                            getSmartAiResponse(platformName, historyToResend) {
+                                                                isSwitchingProvider = true
+                                                            }
                                                         }
                                                         messages.add(
                                                             MessageData(
@@ -1531,7 +1563,7 @@ fun ChatStructure(
                                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
                                         Text(
-                                            text = "$platformName",
+                                            text = if (isSwitchingProvider) "Switching AI…" else platformName,
                                             fontSize = 12.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = accent
@@ -1699,16 +1731,8 @@ fun ChatStructure(
 
                                         coroutineScope.launch {
                                             try {
-                                                val response = when (platformName) {
-                                                    "Gemini" -> getGeminiResponse(messages.toList())
-                                                    "Hugging Face" -> getHuggingFaceResponse(
-                                                        messages.toList()
-                                                    )
-
-                                                    "Cerebras" -> getCerebrasResponse(messages.toList())
-
-                                                    "OpenRouter" -> getOpenRouterResponse(messages.toList())
-                                                    else -> getGeminiResponse(messages.toList())
+                                                val response = getSmartAiResponse(platformName, messages.toList()) {
+                                                    isSwitchingProvider = true
                                                 }
 
                                                 messages.add(
