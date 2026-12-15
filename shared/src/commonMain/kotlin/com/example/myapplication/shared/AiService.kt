@@ -11,7 +11,8 @@ object AiService {
         endpoint: String,
         model: String,
         apiKey: String,
-        prompt: String
+        prompt: String,
+        maxTokenField: String = "max_tokens"
     ): String {
         if (apiKey.isBlank()) return "$provider API key is not configured. Add it in Settings."
         return try {
@@ -21,7 +22,7 @@ object AiService {
                     JsonObject(mapOf("role" to JsonPrimitive("system"), "content" to JsonPrimitive("You are $provider, a helpful AI assistant. Give accurate, clear answers."))),
                     JsonObject(mapOf("role" to JsonPrimitive("user"), "content" to JsonPrimitive(prompt)))
                 )),
-                "max_tokens" to JsonPrimitive(2048),
+                maxTokenField to JsonPrimitive(2048),
                 "temperature" to JsonPrimitive(0.7)
             ))
             val response: HttpResponse = kmpHttpClient.post(endpoint) {
@@ -75,5 +76,5 @@ object AiService {
         openAiCompatible("Hugging Face", "https://router.huggingface.co/v1/chat/completions", "Qwen/Qwen3-4B-Thinking-2507", apiKey, prompt)
 
     suspend fun fetchCerebrasAiResponse(prompt: String, apiKey: String): String =
-        openAiCompatible("Cerebras", "https://api.cerebras.ai/v1/chat/completions", "gpt-oss-120b", apiKey, prompt)
+        openAiCompatible("Cerebras", "https://api.cerebras.ai/v1/chat/completions", "gpt-oss-120b", apiKey, prompt, "max_completion_tokens")
 }
