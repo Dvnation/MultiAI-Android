@@ -269,7 +269,7 @@ fun AppSplashScreen(onTimeout: () -> Unit) {
             Spacer(modifier = Modifier.height(8.dp))
 
             Text(
-                text = "Gemini  •  Hugging Face  •  OpenRouter  •  Judge AI",
+                text = "Gemini  •  Hugging Face  •  OpenRouter  •  Cerebras  •  Judge AI",
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Medium,
                 color = Color(0xFF00B86B)
@@ -857,48 +857,11 @@ fun SettingsPage(isGlobalSearch: Boolean, onGlobalSearchChange: (Boolean) -> Uni
 
             Spacer(Modifier.height(16.dp))
 
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                color = Color(0xFF1E1E2E),
-                border = BorderStroke(1.dp, Color(0xFF374151)),
-                shadowElevation = 4.dp
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-                            Text(
-                                text = "MultiSearch Mode ⚡",
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color.White
-                            )
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                text = "Synchronize query typing & search across Gemini, Hugging Face, and OpenRouter simultaneously.",
-                                fontSize = 13.sp,
-                                color = Color.Gray,
-                                lineHeight = 18.sp
-                            )
-                        }
-
-                        Switch(
-                            checked = isGlobalSearch,
-                            onCheckedChange = onGlobalSearchChange,
-                            colors = SwitchDefaults.colors(
-                                checkedThumbColor = Color.White,
-                                checkedTrackColor = Color(0xFF00B86B),
-                                uncheckedThumbColor = Color.Gray,
-                                uncheckedTrackColor = Color(0xFF1E1E2E)
-                            )
-                        )
-                    }
-                }
-            }
+            Text(
+                text = "MultiSearch is controlled by the single toggle on the main chat screen.",
+                fontSize = 13.sp,
+                color = Color.Gray
+            )
         }
     }
 }
@@ -1131,7 +1094,7 @@ fun WelcomeAuthPage(onNavigateToLogin: () -> Unit, onNavigateToRegister: () -> U
             Spacer(modifier = Modifier.height(8.dp))
 
             Text(
-                text = "Gemini • Hugging Face • OpenRouter • Judge AI",
+                text = "Gemini • Hugging Face • OpenRouter • Cerebras • Judge AI",
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Medium,
                 color = Color(0xFF00B86B)
