@@ -153,7 +153,7 @@ struct ContentView: View {
             "api error", "request failed", "connection error", "temporarily unavailable",
             "rate-limited", "rate limited", "not configured", "empty response",
             "unable to connect"
-        ].contains(where: value.contains)
+        ].contains(where: { value.contains($0) })
     }
 
     private func sendPrompt() {
