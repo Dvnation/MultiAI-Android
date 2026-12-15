@@ -100,7 +100,7 @@ suspend fun getCerebrasResponse(history: List<MessageData>): String {
 
         val payload = JsonObject(
             mapOf(
-                "model" to JsonPrimitive("llama3.1-8b"),
+                "model" to JsonPrimitive("gpt-oss-120b"),
                 "messages" to JsonArray(apiMessages),
                 "max_completion_tokens" to JsonPrimitive(2048),
                 "temperature" to JsonPrimitive(0.7)
