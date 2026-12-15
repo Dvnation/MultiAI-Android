@@ -17,6 +17,7 @@ struct ContentView: View {
     @State private var selectedTab = 0
     @State private var inputPrompt = ""
     @State private var isLoading = false
+    @State private var isSwitchingProvider = false
     @State private var replies: [ProviderReply] = []
     @State private var showSettings = false
 
@@ -78,7 +79,7 @@ struct ContentView: View {
                             .padding(15).frame(maxWidth: .infinity, alignment: .leading)
                             .background(Color(.secondarySystemBackground)).clipShape(RoundedRectangle(cornerRadius: 17))
                         }
-                        if isLoading { HStack(spacing: 8) { ProgressView(); Text("Working…").font(.caption).foregroundStyle(.secondary) }.padding(.vertical, 8) }
+                        if isLoading { HStack(spacing: 8) { ProgressView(); Text(isSwitchingProvider ? "Switching AI…" : "Working…").font(.caption).foregroundStyle(.secondary) }.padding(.vertical, 8) }
                     }.padding(.horizontal, 16).padding(.vertical, 8)
                 }
 
@@ -123,20 +124,53 @@ struct ContentView: View {
         }
     }
 
+    private func apiKey(for provider: String) -> String {
+        switch provider {
+        case "Gemini": return geminiKey
+        case "Hugging Face": return huggingFaceKey
+        case "OpenRouter": return openRouterKey
+        case "Cerebras": return cerebrasKey
+        default: return ""
+        }
+    }
+
+    private func request(_ provider: String, prompt: String) async -> String {
+        switch provider {
+        case "Gemini":
+            return await AiService.shared.fetchGeminiAiResponse(prompt: prompt, apiKey: geminiKey)
+        case "Hugging Face":
+            return await AiService.shared.fetchHuggingFaceAiResponse(prompt: prompt, apiKey: huggingFaceKey)
+        case "OpenRouter":
+            return await AiService.shared.fetchOpenRouterAiResponse(prompt: prompt, apiKey: openRouterKey)
+        default:
+            return await AiService.shared.fetchCerebrasAiResponse(prompt: prompt, apiKey: cerebrasKey)
+        }
+    }
+
+    private func isProviderFailure(_ response: String) -> Bool {
+        let value = response.lowercased()
+        return [
+            "api error", "request failed", "connection error", "temporarily unavailable",
+            "rate-limited", "rate limited", "not configured", "empty response",
+            "unable to connect"
+        ].contains(where: value.contains)
+    }
+
     private func sendPrompt() {
         let prompt = inputPrompt.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !prompt.isEmpty, !isLoading else { return }
         inputPrompt = ""
-        replies = []
         isLoading = true
+        isSwitchingProvider = false
+        replies.append(ProviderReply(name: "You", text: prompt))
 
         Task {
             var results: [ProviderReply] = []
             if multiSearchEnabled {
-                async let gemini = AiService.shared.fetchGeminiAiResponse(prompt: prompt, apiKey: geminiKey)
-                async let huggingFace = AiService.shared.fetchHuggingFaceAiResponse(prompt: prompt, apiKey: huggingFaceKey)
-                async let openRouter = AiService.shared.fetchOpenRouterAiResponse(prompt: prompt, apiKey: openRouterKey)
-                async let cerebras = AiService.shared.fetchCerebrasAiResponse(prompt: prompt, apiKey: cerebrasKey)
+                async let gemini = request("Gemini", prompt: prompt)
+                async let huggingFace = request("Hugging Face", prompt: prompt)
+                async let openRouter = request("OpenRouter", prompt: prompt)
+                async let cerebras = request("Cerebras", prompt: prompt)
                 let values = await (gemini, huggingFace, openRouter, cerebras)
                 results = [
                     ProviderReply(name: "Gemini", text: values.0),
@@ -145,19 +179,32 @@ struct ContentView: View {
                     ProviderReply(name: "Cerebras", text: values.3)
                 ]
             } else {
-                let result: String
-                switch selectedTab {
-                case 0: result = await AiService.shared.fetchGeminiAiResponse(prompt: prompt, apiKey: geminiKey)
-                case 1: result = await AiService.shared.fetchHuggingFaceAiResponse(prompt: prompt, apiKey: huggingFaceKey)
-                case 2: result = await AiService.shared.fetchOpenRouterAiResponse(prompt: prompt, apiKey: openRouterKey)
-                default: result = await AiService.shared.fetchCerebrasAiResponse(prompt: prompt, apiKey: cerebrasKey)
+                let order = [activeProvider] + providerNames.filter { $0 != activeProvider }
+                var finalReply: ProviderReply?
+                var lastFailure = ""
+
+                for provider in order {
+                    guard !apiKey(for: provider).isEmpty else { continue }
+                    if provider != activeProvider { isSwitchingProvider = true }
+                    let response = await request(provider, prompt: prompt)
+                    if !isProviderFailure(response) {
+                        finalReply = ProviderReply(name: provider, text: response)
+                        break
+                    }
+                    lastFailure = response
                 }
-                results = [ProviderReply(name: activeProvider, text: result)]
+
+                results = [finalReply ?? ProviderReply(
+                    name: "MultiAI",
+                    text: lastFailure.isEmpty
+                        ? "No AI provider is configured. Add an API key in Settings."
+                        : lastFailure
+                )]
             }
-            await MainActor.run {
-                replies = results
-                isLoading = false
-            }
+
+            replies.append(contentsOf: results)
+            isLoading = false
+            isSwitchingProvider = false
         }
     }
 }
