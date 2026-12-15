@@ -861,6 +861,7 @@ fun ChatStructure(
                             val userMsg = MessageData("📄 [Document: $fileName]", currentTime, false)
                             messages.add(userMsg)
 
+                            isSwitchingProvider = false
                             isLoading = true
                             coroutineScope.launch {
                                 try {
@@ -887,7 +888,8 @@ fun ChatStructure(
                                         )
                                     )
                                 } finally {
-                                    isLoading = false
+                                    isSwitchingProvider = false
+                            isLoading = false
                                 }
                             }
                         }
@@ -1020,7 +1022,8 @@ fun ChatStructure(
 
         val currentTime = getCurrentTime()
         messages.add(MessageData(promptText, currentTime, false))
-        isLoading = true
+        isSwitchingProvider = false
+                            isLoading = true
         coroutineScope.launch {
             try {
                 val result = getCloudflareJudgeResponse(messages.toList())
@@ -1028,7 +1031,8 @@ fun ChatStructure(
             } catch (e: Exception) {
                 messages.add(MessageData("ERROR: ${e.localizedMessage}", getCurrentTime(), true))
             } finally {
-                isLoading = false
+                isSwitchingProvider = false
+                            isLoading = false
             }
         }
     }
@@ -1274,7 +1278,8 @@ fun ChatStructure(
                             val lastUserIndex = messages.indexOfLast { !it.isFromAI }
                             if (lastUserIndex >= 0) {
                                 val historyToResend = messages.take(lastUserIndex + 1).toList()
-                                isLoading = true
+                                isSwitchingProvider = false
+                            isLoading = true
                                 val response = if (platformName == "Judge AI") {
                                     getCloudflareJudgeResponse(historyToResend)
                                 } else {
@@ -1291,6 +1296,7 @@ fun ChatStructure(
                                 Toast.LENGTH_SHORT
                             ).show()
                         } finally {
+                            isSwitchingProvider = false
                             isLoading = false
                             isRefreshing = false
                         }
@@ -1476,7 +1482,8 @@ fun ChatStructure(
                                                     .toList() else emptyList()
 
                                             if (historyToResend.isNotEmpty()) {
-                                                isLoading = true
+                                                isSwitchingProvider = false
+                            isLoading = true
                                                 coroutineScope.launch {
                                                     try {
                                                         val response = if (platformName == "Judge AI") {
@@ -1502,7 +1509,8 @@ fun ChatStructure(
                                                             )
                                                         )
                                                     } finally {
-                                                        isLoading = false
+                                                        isSwitchingProvider = false
+                            isLoading = false
                                                     }
                                                 }
                                             }
@@ -1727,7 +1735,8 @@ fun ChatStructure(
                                             MessageData(query, getCurrentTime(), false)
                                         )
                                         onSearchWordChange("")
-                                        isLoading = true
+                                        isSwitchingProvider = false
+                            isLoading = true
 
                                         coroutineScope.launch {
                                             try {
@@ -1747,7 +1756,8 @@ fun ChatStructure(
                                                     )
                                                 )
                                             } finally {
-                                                isLoading = false
+                                                isSwitchingProvider = false
+                            isLoading = false
                                             }
                                         }
                                     }
