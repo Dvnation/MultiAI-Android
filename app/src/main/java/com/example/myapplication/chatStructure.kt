@@ -722,13 +722,15 @@ private suspend fun getSmartAiResponse(
 ): String {
     val providers = listOf("Gemini", "Hugging Face", "OpenRouter", "Cerebras")
     val order = listOf(selectedProvider) + providers.filter { it != selectedProvider }
-    var attemptedProvider = false
+    var fallbackNotified = false
     var lastFailure = ""
 
     for (provider in order) {
         if (providerKeyFor(provider).isBlank()) continue
-        if (attemptedProvider) onFallbackStarted()
-        attemptedProvider = true
+        if (provider != selectedProvider && !fallbackNotified) {
+            onFallbackStarted()
+            fallbackNotified = true
+        }
 
         val response = when (provider) {
             "Gemini" -> getGeminiResponse(history)
