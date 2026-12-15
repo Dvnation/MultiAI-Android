@@ -1,5 +1,6 @@
 import SwiftUI
 import Shared
+import Security
 
 struct ProviderReply: Identifiable {
     let id = UUID()
@@ -8,10 +9,10 @@ struct ProviderReply: Identifiable {
 }
 
 struct ContentView: View {
-    @AppStorage("multiai_gemini_key") private var geminiKey = ""
-    @AppStorage("multiai_huggingface_key") private var huggingFaceKey = ""
-    @AppStorage("multiai_openrouter_key") private var openRouterKey = ""
-    @AppStorage("multiai_cerebras_key") private var cerebrasKey = ""
+    @State private var geminiKey = KeychainStore.read("gemini")
+    @State private var huggingFaceKey = KeychainStore.read("huggingface")
+    @State private var openRouterKey = KeychainStore.read("openrouter")
+    @State private var cerebrasKey = KeychainStore.read("cerebras")
     @AppStorage("multiai_multisearch") private var multiSearchEnabled = false
     @State private var selectedTab = 0
     @State private var inputPrompt = ""
@@ -94,6 +95,10 @@ struct ContentView: View {
             .background(Color(.systemBackground))
             .toolbar(.hidden, for: .navigationBar)
             .sheet(isPresented: $showSettings) { settingsSheet }
+            .onChange(of: geminiKey) { KeychainStore.save(geminiKey, for: "gemini") }
+            .onChange(of: huggingFaceKey) { KeychainStore.save(huggingFaceKey, for: "huggingface") }
+            .onChange(of: openRouterKey) { KeychainStore.save(openRouterKey, for: "openrouter") }
+            .onChange(of: cerebrasKey) { KeychainStore.save(cerebrasKey, for: "cerebras") }
         }
         .tint(accent)
     }
@@ -130,7 +135,7 @@ struct ContentView: View {
             if multiSearchEnabled {
                 async let gemini = AiService.shared.fetchGeminiAiResponse(prompt: prompt, apiKey: geminiKey)
                 async let huggingFace = AiService.shared.fetchHuggingFaceAiResponse(prompt: prompt, apiKey: huggingFaceKey)
-                async let openRouter = AiService.shared.fetchGrokAiResponse(prompt: prompt, apiKey: openRouterKey)
+                async let openRouter = AiService.shared.fetchOpenRouterAiResponse(prompt: prompt, apiKey: openRouterKey)
                 async let cerebras = AiService.shared.fetchCerebrasAiResponse(prompt: prompt, apiKey: cerebrasKey)
                 let values = await (gemini, huggingFace, openRouter, cerebras)
                 results = [
@@ -158,3 +163,38 @@ struct ContentView: View {
 }
 
 #Preview { ContentView() }
+
+
+/// Small Keychain wrapper for provider API keys. Credentials are not stored in UserDefaults.
+private enum KeychainStore {
+    private static let service = Bundle.main.bundleIdentifier ?? "com.example.myapplication.iosApp"
+
+    static func read(_ account: String) -> String {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: account,
+            kSecReturnData as String: true,
+            kSecMatchLimit as String: kSecMatchLimitOne
+        ]
+        var result: CFTypeRef?
+        guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess,
+              let data = result as? Data,
+              let value = String(data: data, encoding: .utf8) else { return "" }
+        return value
+    }
+
+    static func save(_ value: String, for account: String) {
+        let baseQuery: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: account
+        ]
+        SecItemDelete(baseQuery as CFDictionary)
+        guard !value.isEmpty, let data = value.data(using: .utf8) else { return }
+        var attributes = baseQuery
+        attributes[kSecValueData as String] = data
+        attributes[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        SecItemAdd(attributes as CFDictionary, nil)
+    }
+}
