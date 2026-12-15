@@ -269,7 +269,7 @@ fun AppSplashScreen(onTimeout: () -> Unit) {
             Spacer(modifier = Modifier.height(8.dp))
 
             Text(
-                text = "Gemini  •  Hugging Face  •  Grok  •  Judge AI",
+                text = "Gemini  •  Hugging Face  •  OpenRouter  •  Judge AI",
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Medium,
                 color = Color(0xFF00B86B)
@@ -334,7 +334,8 @@ fun SwipeableApp(onSignOut: () -> Unit = {}, onViewOnboarding: () -> Unit = {}) 
     val platformColors = listOf(
         Color(0xFF4285F4), // Gemini
         Color(0xFFFF6D00), // Hugging Face
-        Color(0xFF00B86B), // Grok
+        Color(0xFF6D5DFB), // OpenRouter
+        Color(0xFF00B86B), // Cerebras
         Color(0xFF8B5CF6)  // Judge AI
     )
 
@@ -456,8 +457,9 @@ fun SwipeableApp(onSignOut: () -> Unit = {}, onViewOnboarding: () -> Unit = {}) 
                             val targetPage = when(platform) {
                                 "Gemini" -> 0
                                 "Hugging Face" -> 1
-                                "Grok" -> 2
-                                "Judge AI" -> 3
+                                "OpenRouter" -> 2
+                                "Cerebras" -> 3
+                                "Judge AI" -> 4
                                 else -> 0
                             }
                             pagerState.animateScrollToPage(targetPage)
@@ -578,7 +580,7 @@ fun SwipeableApp(onSignOut: () -> Unit = {}, onViewOnboarding: () -> Unit = {}) 
 
                 var isGeminiLoading by remember { mutableStateOf(false) }
                 var isHfLoading by remember { mutableStateOf(false) }
-                var isGrokLoading by remember { mutableStateOf(false) }
+                var isOpenRouterLoading by remember { mutableStateOf(false) }
                 var isCerebrasLoading by remember { mutableStateOf(false) }
 
                 val geminiMessages = remember {
@@ -587,8 +589,8 @@ fun SwipeableApp(onSignOut: () -> Unit = {}, onViewOnboarding: () -> Unit = {}) 
                 val hfMessages = remember {
                     mutableStateListOf<MessageData>().apply { addAll(getActiveChat(context, "Hugging Face")) }
                 }
-                val grokMessages = remember {
-                    mutableStateListOf<MessageData>().apply { addAll(getActiveChat(context, "Grok")) }
+                val openRouterMessages = remember {
+                    mutableStateListOf<MessageData>().apply { addAll(getActiveChat(context, "OpenRouter")) }
                 }
                 val cerebrasMessages = remember { mutableStateListOf<MessageData>().apply { addAll(getActiveChat(context, "Cerebras")) } }
                 val judgeMessages = remember {
@@ -602,7 +604,7 @@ fun SwipeableApp(onSignOut: () -> Unit = {}, onViewOnboarding: () -> Unit = {}) 
 
                         geminiMessages.add(userMsg)
                         hfMessages.add(userMsg)
-                        grokMessages.add(userMsg)
+                        openRouterMessages.add(userMsg)
                         cerebrasMessages.add(userMsg)
 
                         globalSearchWord = ""
@@ -614,7 +616,7 @@ fun SwipeableApp(onSignOut: () -> Unit = {}, onViewOnboarding: () -> Unit = {}) 
 
                         isGeminiLoading = true
                         isHfLoading = true
-                        isGrokLoading = true
+                        isOpenRouterLoading = true
                         isCerebrasLoading = true
 
                         coroutineScope.launch {
@@ -641,12 +643,12 @@ fun SwipeableApp(onSignOut: () -> Unit = {}, onViewOnboarding: () -> Unit = {}) 
 
                         coroutineScope.launch {
                             try {
-                                val resp = getGrokResponse(grokMessages.toList())
-                                grokMessages.add(MessageData(resp, getCurrentTime(), true))
+                                val resp = getOpenRouterResponse(openRouterMessages.toList())
+                                openRouterMessages.add(MessageData(resp, getCurrentTime(), true))
                             } catch (e: Exception) {
-                                grokMessages.add(MessageData("ERROR: ${e.localizedMessage}", getCurrentTime(), true))
+                                openRouterMessages.add(MessageData("ERROR: ${e.localizedMessage}", getCurrentTime(), true))
                             } finally {
-                                isGrokLoading = false
+                                isOpenRouterLoading = false
                             }
                         }
                         coroutineScope.launch {
@@ -741,7 +743,7 @@ fun SwipeableApp(onSignOut: () -> Unit = {}, onViewOnboarding: () -> Unit = {}) 
                     when (pageIndex) {
                         0 -> GeminiNav(navController, currentSearchWord, onSearchChange, checker2, isGlobalSearch, onGlobalSubmit, geminiMessages, isGeminiLoading)
                         1 -> HuggingFaceNav(navController, currentSearchWord, onSearchChange, isGlobalSearch, onGlobalSubmit, hfMessages, isHfLoading)
-                        2 -> GrokNav(navController, currentSearchWord, onSearchChange, isGlobalSearch, onGlobalSubmit, grokMessages, isGrokLoading)
+                        2 -> OpenRouterNav(navController, currentSearchWord, onSearchChange, isGlobalSearch, onGlobalSubmit, openRouterMessages, isOpenRouterLoading)
                         3 -> CerebrasNav(navController, currentSearchWord, onSearchChange, isGlobalSearch, onGlobalSubmit, cerebrasMessages, isCerebrasLoading)
                         4 -> JudgeAiNav(
                             navController,
@@ -754,7 +756,7 @@ fun SwipeableApp(onSignOut: () -> Unit = {}, onViewOnboarding: () -> Unit = {}) 
                             sourceMessages = mapOf(
                                 "Gemini" to geminiMessages.toList(),
                                 "Hugging Face" to hfMessages.toList(),
-                                "Grok" to grokMessages.toList(),
+                                "OpenRouter" to openRouterMessages.toList(),
                                 "Cerebras" to cerebrasMessages.toList()
                             )
                         )
@@ -877,7 +879,7 @@ fun SettingsPage(isGlobalSearch: Boolean, onGlobalSearchChange: (Boolean) -> Uni
                             )
                             Spacer(Modifier.height(4.dp))
                             Text(
-                                text = "Synchronize query typing & search across Gemini, Hugging Face, and Grok simultaneously.",
+                                text = "Synchronize query typing & search across Gemini, Hugging Face, and OpenRouter simultaneously.",
                                 fontSize = 13.sp,
                                 color = Color.Gray,
                                 lineHeight = 18.sp
@@ -1129,7 +1131,7 @@ fun WelcomeAuthPage(onNavigateToLogin: () -> Unit, onNavigateToRegister: () -> U
             Spacer(modifier = Modifier.height(8.dp))
 
             Text(
-                text = "Gemini • Hugging Face • Grok • Judge AI",
+                text = "Gemini • Hugging Face • OpenRouter • Judge AI",
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Medium,
                 color = Color(0xFF00B86B)
