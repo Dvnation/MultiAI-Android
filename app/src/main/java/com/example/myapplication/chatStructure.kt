@@ -577,7 +577,14 @@ fun getChatSessions(context: Context): List<ChatSession> {
     val prefs = context.getSharedPreferences("chat_sessions", Context.MODE_PRIVATE)
     val jsonStr = prefs.getString("sessions_list", null) ?: return emptyList()
     return try {
-        Json.decodeFromString<List<ChatSession>>(jsonStr)
+        val stored = Json.decodeFromString<List<ChatSession>>(jsonStr)
+        val migrated = stored.map { session ->
+            if (session.platform == "Grok") session.copy(platform = "OpenRouter") else session
+        }
+        if (migrated != stored) {
+            prefs.edit().putString("sessions_list", Json.encodeToString(migrated)).apply()
+        }
+        migrated
     } catch (e: Exception) {
         emptyList()
     }
@@ -616,7 +623,7 @@ fun updateChatSessionName(context: Context, sessionId: String, newName: String) 
 }
 
 fun backupAllChatsAtOnce(context: Context) {
-    val platforms = listOf("Gemini", "Hugging Face", "Grok", "Judge AI")
+    val platforms = listOf("Gemini", "Hugging Face", "OpenRouter", "Cerebras", "Judge AI")
     var totalBackedUp = 0
 
     platforms.forEach { platform ->
@@ -652,7 +659,15 @@ fun saveActiveChat(context: Context, platform: String, messages: List<MessageDat
 
 fun getActiveChat(context: Context, platform: String): List<MessageData> {
     val prefs = context.getSharedPreferences("active_chats", Context.MODE_PRIVATE)
-    val jsonStr = prefs.getString("active_$platform", null) ?: return emptyList()
+    var jsonStr = prefs.getString("active_$platform", null)
+    if (jsonStr == null && platform == "OpenRouter") {
+        // Keep existing Grok-labelled conversations when moving to OpenRouter.
+        jsonStr = prefs.getString("active_Grok", null)
+        if (jsonStr != null) {
+            prefs.edit().putString("active_OpenRouter", jsonStr).remove("active_Grok").apply()
+        }
+    }
+    jsonStr ?: return emptyList()
     return try {
         Json.decodeFromString<List<MessageData>>(jsonStr)
     } catch (e: Exception) {
@@ -695,6 +710,57 @@ fun cleanResponseText(rawText: String): String {
 fun getCurrentTime(): String {
     val sdf = SimpleDateFormat("HH:mm:ss", Locale.getDefault())
     return sdf.format(Date())
+}
+
+private fun providerKeyFor(name: String): String = when (name) {
+    "Gemini" -> AppKeyStore.get("gemini")
+    "Hugging Face" -> AppKeyStore.get("huggingface")
+    "OpenRouter" -> AppKeyStore.get("openrouter")
+    "Cerebras" -> AppKeyStore.get("cerebras")
+    else -> ""
+}
+
+private fun isProviderFailure(text: String): Boolean {
+    val value = text.lowercase(Locale.ROOT)
+    return listOf(
+        "api error", "request failed", "connection error", "temporarily unavailable",
+        "rate-limited", "rate limited", "not configured", "empty response",
+        "please configure", "error:"
+    ).any(value::contains)
+}
+
+/** Try the selected provider first, then configured alternatives. */
+private suspend fun getSmartAiResponse(
+    selectedProvider: String,
+    history: List<MessageData>,
+    onFallbackStarted: () -> Unit = {}
+): String {
+    val providers = listOf("Gemini", "Hugging Face", "OpenRouter", "Cerebras")
+    val order = listOf(selectedProvider) + providers.filter { it != selectedProvider }
+    var fallbackNotified = false
+    var lastFailure = ""
+
+    for (provider in order) {
+        if (providerKeyFor(provider).isBlank()) continue
+        if (provider != selectedProvider && !fallbackNotified) {
+            onFallbackStarted()
+            fallbackNotified = true
+        }
+
+        val response = when (provider) {
+            "Gemini" -> getGeminiResponse(history)
+            "Hugging Face" -> getHuggingFaceResponse(history)
+            "OpenRouter" -> getOpenRouterResponse(history)
+            "Cerebras" -> getCerebrasResponse(history)
+            else -> continue
+        }
+        if (!isProviderFailure(response)) return response
+        lastFailure = response
+    }
+
+    return lastFailure.ifBlank {
+        "No AI provider is configured. Add at least one provider API key in Settings."
+    }
 }
 
 fun highlightText(fullText: String, query: String, highlightColor: Color = Color(0xFFFFE066)): AnnotatedString {
@@ -749,6 +815,7 @@ fun ChatStructure(
     }
     var isRefreshing by remember { mutableStateOf(false) }
     var isLoading by remember { mutableStateOf(false) }
+    var isSwitchingProvider by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
 
@@ -811,6 +878,7 @@ fun ChatStructure(
                             val userMsg = MessageData("📄 [Document: $fileName]", currentTime, false)
                             messages.add(userMsg)
 
+                            isSwitchingProvider = false
                             isLoading = true
                             coroutineScope.launch {
                                 try {
@@ -819,12 +887,12 @@ fun ChatStructure(
                                         currentTime,
                                         false
                                     )
-                                    val response = when (platformName) {
-                                        "Grok" -> getGrokResponse(historyWithDoc)
-                                        "Gemini" -> getGeminiResponse(historyWithDoc)
-                                        "Hugging Face" -> getHuggingFaceResponse(historyWithDoc)
-                                        "Judge AI" -> getCloudflareJudgeResponse(historyWithDoc)
-                                        else -> getGeminiResponse(historyWithDoc)
+                                    val response = if (platformName == "Judge AI") {
+                                        getCloudflareJudgeResponse(historyWithDoc)
+                                    } else {
+                                        getSmartAiResponse(platformName, historyWithDoc) {
+                                            isSwitchingProvider = true
+                                        }
                                     }
                                     messages.add(MessageData(response, getCurrentTime(), true))
                                     onSearchWordChange("")
@@ -837,7 +905,8 @@ fun ChatStructure(
                                         )
                                     )
                                 } finally {
-                                    isLoading = false
+                                    isSwitchingProvider = false
+                            isLoading = false
                                 }
                             }
                         }
@@ -901,7 +970,7 @@ fun ChatStructure(
         val promptText = when (actionType) {
             "Compare" -> """
                 ⚖️ COMPARE RESPONSES:
-                Please compare and evaluate the responses from Gemini, Hugging Face, and Grok. Highlight similarities, quality, and accuracy:
+                Please compare and evaluate the responses from Gemini, Hugging Face, OpenRouter, and Cerebras. Highlight similarities, quality, and accuracy:
 
                 --- Gemini ---
                 ${responses["Gemini"]}
@@ -909,13 +978,16 @@ fun ChatStructure(
                 --- Hugging Face ---
                 ${responses["Hugging Face"]}
 
-                --- Grok ---
-                ${responses["Grok"]}
+                --- OpenRouter ---
+                ${responses["OpenRouter"]}
+
+                --- Cerebras ---
+                ${responses["Cerebras"]}
             """.trimIndent()
 
             "Contrast" -> """
                 🔍 CONTRAST RESPONSES:
-                Please contrast the responses from Gemini, Hugging Face, and Grok. Highlight differences, unique insights, and any conflicting information:
+                Please contrast the responses from Gemini, Hugging Face, OpenRouter, and Cerebras. Highlight differences, unique insights, and any conflicting information:
 
                 --- Gemini ---
                 ${responses["Gemini"]}
@@ -923,13 +995,16 @@ fun ChatStructure(
                 --- Hugging Face ---
                 ${responses["Hugging Face"]}
 
-                --- Grok ---
-                ${responses["Grok"]}
+                --- OpenRouter ---
+                ${responses["OpenRouter"]}
+
+                --- Cerebras ---
+                ${responses["Cerebras"]}
             """.trimIndent()
 
             "Tabulate" -> """
                 📊 TABULATE RESPONSES:
-                Please organize and compare the responses from Gemini, Hugging Face, and Grok into a clean, structured Markdown table with columns for AI Model, Key Points, Pros/Cons, and Summary:
+                Please organize and compare the responses from Gemini, Hugging Face, OpenRouter, and Cerebras into a clean, structured Markdown table with columns for AI Model, Key Points, Pros/Cons, and Summary:
 
                 --- Gemini ---
                 ${responses["Gemini"]}
@@ -937,13 +1012,16 @@ fun ChatStructure(
                 --- Hugging Face ---
                 ${responses["Hugging Face"]}
 
-                --- Grok ---
-                ${responses["Grok"]}
+                --- OpenRouter ---
+                ${responses["OpenRouter"]}
+
+                --- Cerebras ---
+                ${responses["Cerebras"]}
             """.trimIndent()
 
             else -> """
                 🔀 MERGE RESPONSES:
-                Please synthesize and merge the best elements of the responses from Gemini, Hugging Face, and Grok into a single, comprehensive, high-quality answer:
+                Please synthesize and merge the best elements of the responses from Gemini, Hugging Face, OpenRouter, and Cerebras into a single, comprehensive, high-quality answer:
 
                 --- Gemini ---
                 ${responses["Gemini"]}
@@ -951,14 +1029,18 @@ fun ChatStructure(
                 --- Hugging Face ---
                 ${responses["Hugging Face"]}
 
-                --- Grok ---
-                ${responses["Grok"]}
+                --- OpenRouter ---
+                ${responses["OpenRouter"]}
+
+                --- Cerebras ---
+                ${responses["Cerebras"]}
             """.trimIndent()
         }
 
         val currentTime = getCurrentTime()
         messages.add(MessageData(promptText, currentTime, false))
-        isLoading = true
+        isSwitchingProvider = false
+                            isLoading = true
         coroutineScope.launch {
             try {
                 val result = getCloudflareJudgeResponse(messages.toList())
@@ -966,7 +1048,8 @@ fun ChatStructure(
             } catch (e: Exception) {
                 messages.add(MessageData("ERROR: ${e.localizedMessage}", getCurrentTime(), true))
             } finally {
-                isLoading = false
+                isSwitchingProvider = false
+                            isLoading = false
             }
         }
     }
@@ -1212,13 +1295,14 @@ fun ChatStructure(
                             val lastUserIndex = messages.indexOfLast { !it.isFromAI }
                             if (lastUserIndex >= 0) {
                                 val historyToResend = messages.take(lastUserIndex + 1).toList()
-                                isLoading = true
-                                val response = when (platformName) {
-                                    "Gemini" -> getGeminiResponse(historyToResend)
-                                    "Hugging Face" -> getHuggingFaceResponse(historyToResend)
-                                    "Grok" -> getGrokResponse(historyToResend)
-                                    "Judge AI" -> getCloudflareJudgeResponse(historyToResend)
-                                    else -> getGeminiResponse(historyToResend)
+                                isSwitchingProvider = false
+                            isLoading = true
+                                val response = if (platformName == "Judge AI") {
+                                    getCloudflareJudgeResponse(historyToResend)
+                                } else {
+                                    getSmartAiResponse(platformName, historyToResend) {
+                                        isSwitchingProvider = true
+                                    }
                                 }
                                 messages.add(MessageData(response, getCurrentTime(), true))
                             }
@@ -1229,6 +1313,7 @@ fun ChatStructure(
                                 Toast.LENGTH_SHORT
                             ).show()
                         } finally {
+                            isSwitchingProvider = false
                             isLoading = false
                             isRefreshing = false
                         }
@@ -1414,29 +1499,16 @@ fun ChatStructure(
                                                     .toList() else emptyList()
 
                                             if (historyToResend.isNotEmpty()) {
-                                                isLoading = true
+                                                isSwitchingProvider = false
+                            isLoading = true
                                                 coroutineScope.launch {
                                                     try {
-                                                        val response = when (platformName) {
-                                                            "Grok" -> getGrokResponse(
-                                                                historyToResend
-                                                            )
-
-                                                            "Gemini" -> getGeminiResponse(
-                                                                historyToResend
-                                                            )
-
-                                                            "Hugging Face" -> getHuggingFaceResponse(
-                                                                historyToResend
-                                                            )
-
-                                                            "Judge AI" -> getCloudflareJudgeResponse(
-                                                                historyToResend
-                                                            )
-
-                                                            else -> getGeminiResponse(
-                                                                historyToResend
-                                                            )
+                                                        val response = if (platformName == "Judge AI") {
+                                                            getCloudflareJudgeResponse(historyToResend)
+                                                        } else {
+                                                            getSmartAiResponse(platformName, historyToResend) {
+                                                                isSwitchingProvider = true
+                                                            }
                                                         }
                                                         messages.add(
                                                             MessageData(
@@ -1454,7 +1526,8 @@ fun ChatStructure(
                                                             )
                                                         )
                                                     } finally {
-                                                        isLoading = false
+                                                        isSwitchingProvider = false
+                            isLoading = false
                                                     }
                                                 }
                                             }
@@ -1515,7 +1588,7 @@ fun ChatStructure(
                                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
                                         Text(
-                                            text = "$platformName",
+                                            text = if (isSwitchingProvider) "Switching AI…" else platformName,
                                             fontSize = 12.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = accent
@@ -1679,18 +1752,13 @@ fun ChatStructure(
                                             MessageData(query, getCurrentTime(), false)
                                         )
                                         onSearchWordChange("")
-                                        isLoading = true
+                                        isSwitchingProvider = false
+                            isLoading = true
 
                                         coroutineScope.launch {
                                             try {
-                                                val response = when (platformName) {
-                                                    "Gemini" -> getGeminiResponse(messages.toList())
-                                                    "Hugging Face" -> getHuggingFaceResponse(
-                                                        messages.toList()
-                                                    )
-
-                                                    "Grok" -> getGrokResponse(messages.toList())
-                                                    else -> getGeminiResponse(messages.toList())
+                                                val response = getSmartAiResponse(platformName, messages.toList()) {
+                                                    isSwitchingProvider = true
                                                 }
 
                                                 messages.add(
@@ -1705,7 +1773,8 @@ fun ChatStructure(
                                                     )
                                                 )
                                             } finally {
-                                                isLoading = false
+                                                isSwitchingProvider = false
+                            isLoading = false
                                             }
                                         }
                                     }

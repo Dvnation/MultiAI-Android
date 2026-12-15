@@ -263,7 +263,7 @@ fun MultiMainApp() {
                                     huggingFaceMessages.add(MessageData(r, getCurrentTime(), true))
                                 }
                                 val jobX = launch {
-                                    val r = getGrokResponse(grokMessages.toList())
+                                    val r = getOpenRouterResponse(grokMessages.toList())
                                     grokMessages.add(MessageData(r, getCurrentTime(), true))
                                 }
 
@@ -301,7 +301,7 @@ fun MultiMainApp() {
                                     huggingFaceMessages.add(MessageData(r, getCurrentTime(), true))
                                 }
                                 val jobX = launch {
-                                    val r = getGrokResponse(grokMessages.toList())
+                                    val r = getOpenRouterResponse(grokMessages.toList())
                                     grokMessages.add(MessageData(r, getCurrentTime(), true))
                                 }
 
@@ -339,7 +339,7 @@ fun MultiMainApp() {
                                     huggingFaceMessages.add(MessageData(r, getCurrentTime(), true))
                                 }
                                 val jobX = launch {
-                                    val r = getGrokResponse(grokMessages.toList())
+                                    val r = getOpenRouterResponse(grokMessages.toList())
                                     grokMessages.add(MessageData(r, getCurrentTime(), true))
                                 }
 

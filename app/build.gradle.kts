@@ -73,6 +73,7 @@ dependencies {
     implementation(libs.androidx.compose.material.icons.core)
     implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.play.services.ads)
+    implementation("androidx.security:security-crypto:1.1.0-alpha06")
 
 
     // Gemini
