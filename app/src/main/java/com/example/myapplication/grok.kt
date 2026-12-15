@@ -55,14 +55,14 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
-suspend fun getGrokResponse(history: List<MessageData>): String {
+suspend fun getOpenRouterResponse(history: List<MessageData>): String {
     val apiMessages = mutableListOf<JsonObject>()
 
     apiMessages.add(
         JsonObject(
             mapOf(
                 "role" to JsonPrimitive("system"),
-                "content" to JsonPrimitive("You are Grok, an intelligent AI assistant. Provide clear, detailed, comprehensive, and well-explained answers.")
+                "content" to JsonPrimitive("You are an AI assistant accessed through OpenRouter. Provide clear, detailed, comprehensive, and well-explained answers.")
             )
         )
     )
@@ -101,7 +101,7 @@ suspend fun getGrokResponse(history: List<MessageData>): String {
 
     val secureApiKey = AppKeyStore.get("openrouter")
     if (secureApiKey.isBlank()) return "OpenRouter API key is not configured. Add your key in Settings."
-    val maxRetries = 3
+    val maxRetries = 2
 
     for (attempt in 1..maxRetries) {
         try {
@@ -130,7 +130,7 @@ suspend fun getGrokResponse(history: List<MessageData>): String {
 
                 return cleanResponseText(rawAnswer)
             } else if (response.status.value == 429 || response.status.value == 503) {
-                Log.w("GrokRateLimit", "Grok Rate Limited (429/503), attempt $attempt/$maxRetries. Waiting to retry...")
+                Log.w("OpenRouterRateLimit", "OpenRouter Rate Limited (429/503), attempt $attempt/$maxRetries. Waiting to retry...")
 
                 if (attempt < maxRetries) {
                     val retryAfterHeader = response.headers["Retry-After"]
@@ -154,22 +154,23 @@ suspend fun getGrokResponse(history: List<MessageData>): String {
                     delay(delayMs)
                 }
             } else {
-                Log.e("GrokError", "Grok Error ${response.status.value}: $responseBody")
+                Log.e("OpenRouterError", "OpenRouter Error ${response.status.value}: $responseBody")
+                return "OpenRouter request failed (${response.status.value}). Check the API key, selected model, and account limits."
             }
         } catch (e: Exception) {
-            Log.e("GrokConnectionError", "Grok attempt $attempt failed", e)
+            Log.e("OpenRouterConnectionError", "OpenRouter attempt $attempt failed", e)
             if (attempt < maxRetries) {
                 delay(2000L * attempt)
             }
         }
     }
 
-    return "Grok is temporarily unavailable or rate-limited. Please try again shortly."
+    return "OpenRouter is temporarily unavailable or rate-limited. Please try again shortly."
 
 }
 
 @Composable
-fun GrokNav(
+fun OpenRouterNav(
     navController: NavController,
     searchWord: String = "",
     onSearchWordChange: (String) -> Unit = {},
@@ -181,7 +182,7 @@ fun GrokNav(
     val context = LocalContext.current
     val haptics = LocalHapticFeedback.current
     var isPressed by remember {
-        mutableStateOf(getActiveChat(context, "Grok").isNotEmpty())
+        mutableStateOf(getActiveChat(context, "OpenRouter").isNotEmpty())
     }
 
     Surface(
@@ -191,7 +192,7 @@ fun GrokNav(
         if (isPressed) {
             ChatStructure(
                 nav = Color(0xFF008A50),
-                platformName = "Grok",
+                platformName = "OpenRouter",
                 searchWord = searchWord,
                 onSearchWordChange = onSearchWordChange,
                 isGlobalSearch = isGlobalSearch,
@@ -275,7 +276,7 @@ fun GrokNav(
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00B86B))
                         ) {
                             Text(
-                                text = "Search with Grok 🚀",
+                                text = "Search with OpenRouter 🚀",
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 15.sp,
                                 color = Color.White
