@@ -156,9 +156,10 @@ struct ContentView: View {
     private func isProviderFailure(_ response: String) -> Bool {
         let value = response.lowercased()
         return [
-            "api error", "request failed", "connection error", "temporarily unavailable",
-            "rate-limited", "rate limited", "not configured", "empty response",
-            "unable to connect"
+            "api error", "request error", "request failed", "connection error",
+            "connection problem", "temporarily unavailable", "temporarily busy",
+            "service temporarily unavailable", "rate-limited", "rate limited",
+            "authentication error", "not configured", "empty response", "unable to connect"
         ].contains(where: { value.contains($0) })
     }
 
