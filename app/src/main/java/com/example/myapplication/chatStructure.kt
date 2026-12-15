@@ -1230,6 +1230,7 @@ fun ChatStructure(
                                     "Gemini" -> getGeminiResponse(historyToResend)
                                     "Hugging Face" -> getHuggingFaceResponse(historyToResend)
                                     "OpenRouter" -> getOpenRouterResponse(historyToResend)
+                                    "Cerebras" -> getCerebrasResponse(historyToResend)
                                     "Judge AI" -> getCloudflareJudgeResponse(historyToResend)
                                     else -> getGeminiResponse(historyToResend)
                                 }
@@ -1442,6 +1443,8 @@ fun ChatStructure(
                                                             "Hugging Face" -> getHuggingFaceResponse(
                                                                 historyToResend
                                                             )
+
+                                                            "Cerebras" -> getCerebrasResponse(historyToResend)
 
                                                             "Judge AI" -> getCloudflareJudgeResponse(
                                                                 historyToResend
