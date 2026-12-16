@@ -616,7 +616,7 @@ fun updateChatSessionName(context: Context, sessionId: String, newName: String) 
 }
 
 fun backupAllChatsAtOnce(context: Context) {
-    val platforms = listOf("Gemini", "Hugging Face", "Grok", "Judge AI")
+    val platforms = listOf("Gemini", "Hugging Face", "OpenRouter", "Judge AI")
     var totalBackedUp = 0
 
     platforms.forEach { platform ->
@@ -820,7 +820,7 @@ fun ChatStructure(
                                         false
                                     )
                                     val response = when (platformName) {
-                                        "Grok" -> getGrokResponse(historyWithDoc)
+                                        "OpenRouter" -> getOpenRouterResponse(historyWithDoc)
                                         "Gemini" -> getGeminiResponse(historyWithDoc)
                                         "Hugging Face" -> getHuggingFaceResponse(historyWithDoc)
                                         "Judge AI" -> getCloudflareJudgeResponse(historyWithDoc)
@@ -901,7 +901,7 @@ fun ChatStructure(
         val promptText = when (actionType) {
             "Compare" -> """
                 ⚖️ COMPARE RESPONSES:
-                Please compare and evaluate the responses from Gemini, Hugging Face, and Grok. Highlight similarities, quality, and accuracy:
+                Please compare and evaluate the responses from Gemini, Hugging Face, and OpenRouter. Highlight similarities, quality, and accuracy:
 
                 --- Gemini ---
                 ${responses["Gemini"]}
@@ -909,13 +909,13 @@ fun ChatStructure(
                 --- Hugging Face ---
                 ${responses["Hugging Face"]}
 
-                --- Grok ---
-                ${responses["Grok"]}
+                --- OpenRouter ---
+                ${responses["OpenRouter"]}
             """.trimIndent()
 
             "Contrast" -> """
                 🔍 CONTRAST RESPONSES:
-                Please contrast the responses from Gemini, Hugging Face, and Grok. Highlight differences, unique insights, and any conflicting information:
+                Please contrast the responses from Gemini, Hugging Face, and OpenRouter. Highlight differences, unique insights, and any conflicting information:
 
                 --- Gemini ---
                 ${responses["Gemini"]}
@@ -923,13 +923,13 @@ fun ChatStructure(
                 --- Hugging Face ---
                 ${responses["Hugging Face"]}
 
-                --- Grok ---
-                ${responses["Grok"]}
+                --- OpenRouter ---
+                ${responses["OpenRouter"]}
             """.trimIndent()
 
             "Tabulate" -> """
                 📊 TABULATE RESPONSES:
-                Please organize and compare the responses from Gemini, Hugging Face, and Grok into a clean, structured Markdown table with columns for AI Model, Key Points, Pros/Cons, and Summary:
+                Please organize and compare the responses from Gemini, Hugging Face, and OpenRouter into a clean, structured Markdown table with columns for AI Model, Key Points, Pros/Cons, and Summary:
 
                 --- Gemini ---
                 ${responses["Gemini"]}
@@ -937,13 +937,13 @@ fun ChatStructure(
                 --- Hugging Face ---
                 ${responses["Hugging Face"]}
 
-                --- Grok ---
-                ${responses["Grok"]}
+                --- OpenRouter ---
+                ${responses["OpenRouter"]}
             """.trimIndent()
 
             else -> """
                 🔀 MERGE RESPONSES:
-                Please synthesize and merge the best elements of the responses from Gemini, Hugging Face, and Grok into a single, comprehensive, high-quality answer:
+                Please synthesize and merge the best elements of the responses from Gemini, Hugging Face, and OpenRouter into a single, comprehensive, high-quality answer:
 
                 --- Gemini ---
                 ${responses["Gemini"]}
@@ -951,8 +951,8 @@ fun ChatStructure(
                 --- Hugging Face ---
                 ${responses["Hugging Face"]}
 
-                --- Grok ---
-                ${responses["Grok"]}
+                --- OpenRouter ---
+                ${responses["OpenRouter"]}
             """.trimIndent()
         }
 
@@ -1216,7 +1216,7 @@ fun ChatStructure(
                                 val response = when (platformName) {
                                     "Gemini" -> getGeminiResponse(historyToResend)
                                     "Hugging Face" -> getHuggingFaceResponse(historyToResend)
-                                    "Grok" -> getGrokResponse(historyToResend)
+                                    "OpenRouter" -> getOpenRouterResponse(historyToResend)
                                     "Judge AI" -> getCloudflareJudgeResponse(historyToResend)
                                     else -> getGeminiResponse(historyToResend)
                                 }
@@ -1418,7 +1418,7 @@ fun ChatStructure(
                                                 coroutineScope.launch {
                                                     try {
                                                         val response = when (platformName) {
-                                                            "Grok" -> getGrokResponse(
+                                                            "OpenRouter" -> getOpenRouterResponse(
                                                                 historyToResend
                                                             )
 
@@ -1689,7 +1689,7 @@ fun ChatStructure(
                                                         messages.toList()
                                                     )
 
-                                                    "Grok" -> getGrokResponse(messages.toList())
+                                                    "OpenRouter" -> getOpenRouterResponse(messages.toList())
                                                     else -> getGeminiResponse(messages.toList())
                                                 }
 
