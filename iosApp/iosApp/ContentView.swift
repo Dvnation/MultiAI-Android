@@ -18,6 +18,7 @@ struct ContentView: View {
         case 0: return "Gemini"
         case 1: return "Hugging Face"
         case 2: return "OpenRouter"
+        case 3: return "Cerebras"
         default: return "Judge AI"
         }
     }
@@ -51,8 +52,9 @@ struct ContentView: View {
                 HStack(spacing: 8) {
                     PlatformPill(name: "GEMINI", color: Color(red: 0.26, green: 0.52, blue: 0.96), isSelected: selectedTab == 0) { selectedTab = 0 }
                     PlatformPill(name: "HUGGING FACE", color: Color(red: 0.02, green: 0.02, blue: 0.05), isSelected: selectedTab == 1) { selectedTab = 1 }
-                    PlatformPill(name: "GROK", color: Color(red: 0.39, green: 0.40, blue: 0.95), isSelected: selectedTab == 2) { selectedTab = 2 }
-                    PlatformPill(name: "JUDGE AI", color: Color(red: 0.55, green: 0.36, blue: 0.96), isSelected: selectedTab == 3) { selectedTab = 3 }
+                    PlatformPill(name: "OPENROUTER", color: Color(red: 0.46, green: 0.34, blue: 0.84), isSelected: selectedTab == 2) { selectedTab = 2 }
+                    PlatformPill(name: "CEREBRAS", color: Color(red: 0.46, green: 0.34, blue: 0.84), isSelected: selectedTab == 3) { selectedTab = 3 }
+                    PlatformPill(name: "JUDGE AI", color: Color(red: 0.55, green: 0.36, blue: 0.96), isSelected: selectedTab == 4) { selectedTab = 4 }
                 }
                 .padding(.horizontal, 12)
 
@@ -149,6 +151,8 @@ struct ContentView: View {
                 aiReply = try await AiService.shared.fetchHuggingFaceAiResponse(prompt: trimmed)
             case 2:
                 aiReply = try await AiService.shared.fetchOpenRouterAiResponse(prompt: trimmed)
+            case 3:
+                aiReply = try await AiService.shared.fetchCerebrasAiResponse(prompt: trimmed)
             default:
                 aiReply = try await AiService.shared.fetchGeminiAiResponse(prompt: trimmed)
             }
