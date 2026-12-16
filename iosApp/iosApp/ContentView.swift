@@ -149,7 +149,7 @@ struct ContentView: View {
                 async let huggingFace = AiService.shared.fetchHuggingFaceAiResponse(prompt: trimmed)
                 async let openRouter = AiService.shared.fetchOpenRouterAiResponse(prompt: trimmed)
                 async let cerebras = AiService.shared.fetchCerebrasAiResponse(prompt: trimmed)
-                let results = await (gemini, huggingFace, openRouter, cerebras)
+                let results = try await (gemini, huggingFace, openRouter, cerebras)
                 aiReply = """
                 GEMINI
                 \(results.0)
