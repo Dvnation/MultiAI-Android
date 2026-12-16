@@ -154,8 +154,8 @@ fun MultiMainApp() {
                                         .clip(RoundedCornerShape(50))
                                         .clickable { isGlobalSearch = !isGlobalSearch },
                                     shape = RoundedCornerShape(50),
-                                    color = if (isGlobalSearch) Color(0xFF00B86B).copy(alpha = 0.25f) else Color(0xFF1E1E2E),
-                                    border = BorderStroke(1.dp, if (isGlobalSearch) Color(0xFF00B86B) else Color(0xFF374151))
+                                    color = if (isGlobalSearch) Color(0xFF7657D6).copy(alpha = 0.25f) else Color(0xFF1E1E2E),
+                                    border = BorderStroke(1.dp, if (isGlobalSearch) Color(0xFF7657D6) else Color(0xFF374151))
                                 ) {
                                     Row(
                                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
@@ -164,7 +164,7 @@ fun MultiMainApp() {
                                     ) {
                                         Text(
                                             text = if (isGlobalSearch) "MultiSearch ON ⚡" else "MultiSearch OFF",
-                                            color = if (isGlobalSearch) Color(0xFF00B86B) else Color.Gray,
+                                            color = if (isGlobalSearch) Color(0xFF7657D6) else Color.Gray,
                                             fontSize = 11.sp,
                                             fontWeight = FontWeight.Bold
                                         )
@@ -173,7 +173,7 @@ fun MultiMainApp() {
                                             onCheckedChange = { isGlobalSearch = it },
                                             colors = SwitchDefaults.colors(
                                                 checkedThumbColor = Color.White,
-                                                checkedTrackColor = Color(0xFF00B86B),
+                                                checkedTrackColor = Color(0xFF7657D6),
                                                 uncheckedThumbColor = Color.Gray,
                                                 uncheckedTrackColor = Color(0xFF1E1E2E)
                                             ),
@@ -246,7 +246,7 @@ fun MultiMainApp() {
             ) { page ->
                 when (page) {
                     0 -> ChatStructure(
-                        nav = Color(0xFF4285F4),
+                        nav = Color(0xFF7657D6),
                         platformName = "Gemini",
                         searchWord = sharedSearchWord,
                         onSearchWordChange = { sharedSearchWord = it },
@@ -290,7 +290,7 @@ fun MultiMainApp() {
                     )
 
                     1 -> ChatStructure(
-                        nav = Color(0xFFFFB020),
+                        nav = Color(0xFF7657D6),
                         platformName = "Hugging Face",
                         searchWord = sharedSearchWord,
                         onSearchWordChange = { sharedSearchWord = it },
@@ -334,7 +334,7 @@ fun MultiMainApp() {
                     )
 
                     2 -> ChatStructure(
-                        nav = Color(0xFF00B86B),
+                        nav = Color(0xFF7657D6),
                         platformName = "OpenRouter",
                         searchWord = sharedSearchWord,
                         onSearchWordChange = { sharedSearchWord = it },
