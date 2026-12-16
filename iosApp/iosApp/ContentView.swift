@@ -17,7 +17,7 @@ struct ContentView: View {
         switch selectedTab {
         case 0: return "Gemini"
         case 1: return "Hugging Face"
-        case 2: return "Grok"
+        case 2: return "OpenRouter"
         default: return "Judge AI"
         }
     }
@@ -148,7 +148,7 @@ struct ContentView: View {
             case 1:
                 aiReply = try await AiService.shared.fetchHuggingFaceAiResponse(prompt: trimmed)
             case 2:
-                aiReply = try await AiService.shared.fetchGrokAiResponse(prompt: trimmed)
+                aiReply = try await AiService.shared.fetchOpenRouterAiResponse(prompt: trimmed)
             default:
                 aiReply = try await AiService.shared.fetchGeminiAiResponse(prompt: trimmed)
             }
