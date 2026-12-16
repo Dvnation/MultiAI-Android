@@ -74,8 +74,8 @@ fun MultiMainApp() {
             val active = getActiveChat(context, "Hugging Face")
             mutableStateListOf<MessageData>().apply { addAll(active) }
         }
-        val grokMessages = remember {
-            val active = getActiveChat(context, "Grok")
+        val openRouterMessages = remember {
+            val active = getActiveChat(context, "OpenRouter")
             mutableStateListOf<MessageData>().apply { addAll(active) }
         }
         val judgeMessages = remember {
@@ -87,7 +87,7 @@ fun MultiMainApp() {
         val platformColors = listOf(
             Color(0xFF4285F4), // Gemini: Google Blue
             Color(0xFFFFB020), // Hugging Face: Amber Gold
-            Color(0xFF00B86B), // Grok: Emerald Mint
+            Color(0xFF00B86B), // OpenRouter: Emerald Mint
             Color(0xFF8B5CF6)  // Judge AI: Purple Violet
         )
 
@@ -207,7 +207,7 @@ fun MultiMainApp() {
                                 )
                             }
                         ) {
-                            val tabs = listOf("🤖 Gemini", "🤗 Hugging Face", "🚀 Grok", "⚖️ Judge AI")
+                            val tabs = listOf("🤖 Gemini", "🤗 Hugging Face", "🚀 OpenRouter", "⚖️ Judge AI")
                             tabs.forEachIndexed { index, title ->
                                 Tab(
                                     selected = pagerState.currentPage == index,
@@ -252,7 +252,7 @@ fun MultiMainApp() {
                                 val t = getCurrentTime()
                                 geminiMessages.add(MessageData(prompt, t, false))
                                 huggingFaceMessages.add(MessageData(prompt, t, false))
-                                grokMessages.add(MessageData(prompt, t, false))
+                                openRouterMessages.add(MessageData(prompt, t, false))
 
                                 val jobG = launch {
                                     val r = getGeminiResponse(geminiMessages.toList())
@@ -263,8 +263,8 @@ fun MultiMainApp() {
                                     huggingFaceMessages.add(MessageData(r, getCurrentTime(), true))
                                 }
                                 val jobX = launch {
-                                    val r = getGrokResponse(grokMessages.toList())
-                                    grokMessages.add(MessageData(r, getCurrentTime(), true))
+                                    val r = getOpenRouterResponse(openRouterMessages.toList())
+                                    openRouterMessages.add(MessageData(r, getCurrentTime(), true))
                                 }
 
                                 jobG.join()
@@ -290,7 +290,7 @@ fun MultiMainApp() {
                                 val t = getCurrentTime()
                                 geminiMessages.add(MessageData(prompt, t, false))
                                 huggingFaceMessages.add(MessageData(prompt, t, false))
-                                grokMessages.add(MessageData(prompt, t, false))
+                                openRouterMessages.add(MessageData(prompt, t, false))
 
                                 val jobG = launch {
                                     val r = getGeminiResponse(geminiMessages.toList())
@@ -301,8 +301,8 @@ fun MultiMainApp() {
                                     huggingFaceMessages.add(MessageData(r, getCurrentTime(), true))
                                 }
                                 val jobX = launch {
-                                    val r = getGrokResponse(grokMessages.toList())
-                                    grokMessages.add(MessageData(r, getCurrentTime(), true))
+                                    val r = getOpenRouterResponse(openRouterMessages.toList())
+                                    openRouterMessages.add(MessageData(r, getCurrentTime(), true))
                                 }
 
                                 jobG.join()
@@ -318,7 +318,7 @@ fun MultiMainApp() {
 
                     2 -> ChatStructure(
                         nav = Color(0xFF00B86B),
-                        platformName = "Grok",
+                        platformName = "OpenRouter",
                         searchWord = sharedSearchWord,
                         onSearchWordChange = { sharedSearchWord = it },
                         isGlobalSearch = isGlobalSearch,
@@ -328,7 +328,7 @@ fun MultiMainApp() {
                                 val t = getCurrentTime()
                                 geminiMessages.add(MessageData(prompt, t, false))
                                 huggingFaceMessages.add(MessageData(prompt, t, false))
-                                grokMessages.add(MessageData(prompt, t, false))
+                                openRouterMessages.add(MessageData(prompt, t, false))
 
                                 val jobG = launch {
                                     val r = getGeminiResponse(geminiMessages.toList())
@@ -339,8 +339,8 @@ fun MultiMainApp() {
                                     huggingFaceMessages.add(MessageData(r, getCurrentTime(), true))
                                 }
                                 val jobX = launch {
-                                    val r = getGrokResponse(grokMessages.toList())
-                                    grokMessages.add(MessageData(r, getCurrentTime(), true))
+                                    val r = getOpenRouterResponse(openRouterMessages.toList())
+                                    openRouterMessages.add(MessageData(r, getCurrentTime(), true))
                                 }
 
                                 jobG.join()
@@ -350,7 +350,7 @@ fun MultiMainApp() {
                                 sharedSearchWord = ""
                             }
                         },
-                        externalMessages = grokMessages,
+                        externalMessages = openRouterMessages,
                         externalIsLoading = isGlobalLoading
                     )
 
