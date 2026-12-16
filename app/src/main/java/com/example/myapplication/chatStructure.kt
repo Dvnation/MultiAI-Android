@@ -616,7 +616,7 @@ fun updateChatSessionName(context: Context, sessionId: String, newName: String) 
 }
 
 fun backupAllChatsAtOnce(context: Context) {
-    val platforms = listOf("Gemini", "Hugging Face", "OpenRouter", "Judge AI")
+    val platforms = listOf("Gemini", "Hugging Face", "OpenRouter", "Cerebras", "Judge AI")
     var totalBackedUp = 0
 
     platforms.forEach { platform ->
@@ -821,6 +821,7 @@ fun ChatStructure(
                                     )
                                     val response = when (platformName) {
                                         "OpenRouter" -> getOpenRouterResponse(historyWithDoc)
+                                        "Cerebras" -> getCerebrasResponse(historyWithDoc)
                                         "Gemini" -> getGeminiResponse(historyWithDoc)
                                         "Hugging Face" -> getHuggingFaceResponse(historyWithDoc)
                                         "Judge AI" -> getCloudflareJudgeResponse(historyWithDoc)
@@ -911,6 +912,9 @@ fun ChatStructure(
 
                 --- OpenRouter ---
                 ${responses["OpenRouter"]}
+
+                --- Cerebras ---
+                ${responses["Cerebras"]}
             """.trimIndent()
 
             "Contrast" -> """
@@ -925,6 +929,9 @@ fun ChatStructure(
 
                 --- OpenRouter ---
                 ${responses["OpenRouter"]}
+
+                --- Cerebras ---
+                ${responses["Cerebras"]}
             """.trimIndent()
 
             "Tabulate" -> """
@@ -939,6 +946,9 @@ fun ChatStructure(
 
                 --- OpenRouter ---
                 ${responses["OpenRouter"]}
+
+                --- Cerebras ---
+                ${responses["Cerebras"]}
             """.trimIndent()
 
             else -> """
@@ -953,6 +963,9 @@ fun ChatStructure(
 
                 --- OpenRouter ---
                 ${responses["OpenRouter"]}
+
+                --- Cerebras ---
+                ${responses["Cerebras"]}
             """.trimIndent()
         }
 
@@ -1217,6 +1230,7 @@ fun ChatStructure(
                                     "Gemini" -> getGeminiResponse(historyToResend)
                                     "Hugging Face" -> getHuggingFaceResponse(historyToResend)
                                     "OpenRouter" -> getOpenRouterResponse(historyToResend)
+                                    "Cerebras" -> getCerebrasResponse(historyToResend)
                                     "Judge AI" -> getCloudflareJudgeResponse(historyToResend)
                                     else -> getGeminiResponse(historyToResend)
                                 }
@@ -1419,6 +1433,9 @@ fun ChatStructure(
                                                     try {
                                                         val response = when (platformName) {
                                                             "OpenRouter" -> getOpenRouterResponse(
+                                                                historyToResend
+                                                            )
+                                                            "Cerebras" -> getCerebrasResponse(
                                                                 historyToResend
                                                             )
 
@@ -1690,6 +1707,7 @@ fun ChatStructure(
                                                     )
 
                                                     "OpenRouter" -> getOpenRouterResponse(messages.toList())
+                                                    "Cerebras" -> getCerebrasResponse(messages.toList())
                                                     else -> getGeminiResponse(messages.toList())
                                                 }
 
