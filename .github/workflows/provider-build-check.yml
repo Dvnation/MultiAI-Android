@@ -1,6 +1,7 @@
 name: Build Android and iOS shared framework
 
 on:
+  workflow_dispatch:
   pull_request:
     branches: [main]
   push:
