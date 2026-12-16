@@ -60,7 +60,7 @@ fun MultiMainApp() {
         })
     } else {
         // Step 3: Main App with 4 Swipeable AI Pages
-        val pagerState = rememberPagerState(initialPage = 0, pageCount = { 4 })
+        val pagerState = rememberPagerState(initialPage = 0, pageCount = { 5 })
         var isGlobalSearch by remember { mutableStateOf(false) }
         var sharedSearchWord by remember { mutableStateOf("") }
         var isGlobalLoading by remember { mutableStateOf(false) }
@@ -78,6 +78,10 @@ fun MultiMainApp() {
             val active = getActiveChat(context, "OpenRouter")
             mutableStateListOf<MessageData>().apply { addAll(active) }
         }
+        val cerebrasMessages = remember {
+            val active = getActiveChat(context, "Cerebras")
+            mutableStateListOf<MessageData>().apply { addAll(active) }
+        }
         val judgeMessages = remember {
             val active = getActiveChat(context, "Judge AI")
             mutableStateListOf<MessageData>().apply { addAll(active) }
@@ -85,10 +89,11 @@ fun MultiMainApp() {
 
         // Unique Color palette for each AI Page
         val platformColors = listOf(
-            Color(0xFF4285F4), // Gemini: Google Blue
-            Color(0xFFFFB020), // Hugging Face: Amber Gold
-            Color(0xFF00B86B), // OpenRouter: Emerald Mint
-            Color(0xFF8B5CF6)  // Judge AI: Purple Violet
+            Color(0xFF7657D6), // Gemini
+            Color(0xFF7657D6), // Hugging Face
+            Color(0xFF7657D6), // OpenRouter
+            Color(0xFF7657D6), // Cerebras
+            Color(0xFF8B5CF6)  // Judge AI
         )
 
         val activeColor = platformColors[pagerState.currentPage]
@@ -207,7 +212,7 @@ fun MultiMainApp() {
                                 )
                             }
                         ) {
-                            val tabs = listOf("🤖 Gemini", "🤗 Hugging Face", "🚀 OpenRouter", "⚖️ Judge AI")
+                            val tabs = listOf("🤖 Gemini", "🤗 Hugging Face", "🌐 OpenRouter", "⚡ Cerebras", "⚖️ Judge AI")
                             tabs.forEachIndexed { index, title ->
                                 Tab(
                                     selected = pagerState.currentPage == index,
@@ -253,6 +258,7 @@ fun MultiMainApp() {
                                 geminiMessages.add(MessageData(prompt, t, false))
                                 huggingFaceMessages.add(MessageData(prompt, t, false))
                                 openRouterMessages.add(MessageData(prompt, t, false))
+                                cerebrasMessages.add(MessageData(prompt, t, false))
 
                                 val jobG = launch {
                                     val r = getGeminiResponse(geminiMessages.toList())
@@ -266,10 +272,15 @@ fun MultiMainApp() {
                                     val r = getOpenRouterResponse(openRouterMessages.toList())
                                     openRouterMessages.add(MessageData(r, getCurrentTime(), true))
                                 }
+                                val jobC = launch {
+                                    val r = getCerebrasResponse(cerebrasMessages.toList())
+                                    cerebrasMessages.add(MessageData(r, getCurrentTime(), true))
+                                }
 
                                 jobG.join()
                                 jobH.join()
                                 jobX.join()
+                                jobC.join()
                                 isGlobalLoading = false
                                 sharedSearchWord = ""
                             }
@@ -291,6 +302,7 @@ fun MultiMainApp() {
                                 geminiMessages.add(MessageData(prompt, t, false))
                                 huggingFaceMessages.add(MessageData(prompt, t, false))
                                 openRouterMessages.add(MessageData(prompt, t, false))
+                                cerebrasMessages.add(MessageData(prompt, t, false))
 
                                 val jobG = launch {
                                     val r = getGeminiResponse(geminiMessages.toList())
@@ -304,10 +316,15 @@ fun MultiMainApp() {
                                     val r = getOpenRouterResponse(openRouterMessages.toList())
                                     openRouterMessages.add(MessageData(r, getCurrentTime(), true))
                                 }
+                                val jobC = launch {
+                                    val r = getCerebrasResponse(cerebrasMessages.toList())
+                                    cerebrasMessages.add(MessageData(r, getCurrentTime(), true))
+                                }
 
                                 jobG.join()
                                 jobH.join()
                                 jobX.join()
+                                jobC.join()
                                 isGlobalLoading = false
                                 sharedSearchWord = ""
                             }
@@ -329,6 +346,7 @@ fun MultiMainApp() {
                                 geminiMessages.add(MessageData(prompt, t, false))
                                 huggingFaceMessages.add(MessageData(prompt, t, false))
                                 openRouterMessages.add(MessageData(prompt, t, false))
+                                cerebrasMessages.add(MessageData(prompt, t, false))
 
                                 val jobG = launch {
                                     val r = getGeminiResponse(geminiMessages.toList())
@@ -342,10 +360,15 @@ fun MultiMainApp() {
                                     val r = getOpenRouterResponse(openRouterMessages.toList())
                                     openRouterMessages.add(MessageData(r, getCurrentTime(), true))
                                 }
+                                val jobC = launch {
+                                    val r = getCerebrasResponse(cerebrasMessages.toList())
+                                    cerebrasMessages.add(MessageData(r, getCurrentTime(), true))
+                                }
 
                                 jobG.join()
                                 jobH.join()
                                 jobX.join()
+                                jobC.join()
                                 isGlobalLoading = false
                                 sharedSearchWord = ""
                             }
@@ -355,6 +378,35 @@ fun MultiMainApp() {
                     )
 
                     3 -> ChatStructure(
+                        nav = Color(0xFF7657D6),
+                        platformName = "Cerebras",
+                        searchWord = sharedSearchWord,
+                        onSearchWordChange = { sharedSearchWord = it },
+                        isGlobalSearch = isGlobalSearch,
+                        onGlobalSubmit = { prompt ->
+                            isGlobalLoading = true
+                            coroutineScope.launch {
+                                val t = getCurrentTime()
+                                geminiMessages.add(MessageData(prompt, t, false))
+                                huggingFaceMessages.add(MessageData(prompt, t, false))
+                                openRouterMessages.add(MessageData(prompt, t, false))
+                                cerebrasMessages.add(MessageData(prompt, t, false))
+                                val jobs = listOf(
+                                    launch { geminiMessages.add(MessageData(getGeminiResponse(geminiMessages.toList()), getCurrentTime(), true)) },
+                                    launch { huggingFaceMessages.add(MessageData(getHuggingFaceResponse(huggingFaceMessages.toList()), getCurrentTime(), true)) },
+                                    launch { openRouterMessages.add(MessageData(getOpenRouterResponse(openRouterMessages.toList()), getCurrentTime(), true)) },
+                                    launch { cerebrasMessages.add(MessageData(getCerebrasResponse(cerebrasMessages.toList()), getCurrentTime(), true)) }
+                                )
+                                jobs.forEach { it.join() }
+                                isGlobalLoading = false
+                                sharedSearchWord = ""
+                            }
+                        },
+                        externalMessages = cerebrasMessages,
+                        externalIsLoading = isGlobalLoading
+                    )
+
+                    4 -> ChatStructure(
                         nav = Color(0xFF8B5CF6),
                         platformName = "Judge AI",
                         searchWord = sharedSearchWord,
