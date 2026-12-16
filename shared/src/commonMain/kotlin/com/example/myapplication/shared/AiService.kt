@@ -69,6 +69,7 @@ object AiService {
     suspend fun fetchHuggingFaceAiResponse(prompt: String): String {
         return try {
             val apiKey = ""
+            if (apiKey.isBlank()) return "Hugging Face is waiting for secure backend configuration."
             val url = "https://api.groq.com/openai/v1/chat/completions"
 
             val payload = JsonObject(
