@@ -95,6 +95,7 @@ suspend fun getHuggingFaceResponse(history: List<MessageData>): String {
         }
 
         val groqApiKey = ""
+        if (groqApiKey.isBlank()) return@withContext "Hugging Face is waiting for secure backend configuration."
 
         val payload = JsonObject(
             mapOf(
