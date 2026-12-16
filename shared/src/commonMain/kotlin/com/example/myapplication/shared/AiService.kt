@@ -50,46 +50,20 @@ object AiService {
         }
     }
 
-    suspend fun fetchGrokAiResponse(prompt: String): String {
-        return try {
-            val apiKey = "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"
-            val url = "https://api.groq.com/openai/v1/chat/completions"
+    /**
+     * OpenRouter client entry point.
+     * Requests remain disabled until the secure backend integration is available.
+     */
+    suspend fun fetchOpenRouterAiResponse(prompt: String): String {
+        return "OpenRouter is ready to be connected. Live responses will be enabled when its secure API connection is configured."
+    }
 
-            val payload = JsonObject(
-                mapOf(
-                    "model" to JsonPrimitive("qwen/qwen3.8-27b"),
-                    "messages" to JsonArray(
-                        listOf(
-                            JsonObject(mapOf("role" to JsonPrimitive("system"), "content" to JsonPrimitive("You are Grok, an intelligent AI assistant."))),
-                            JsonObject(mapOf("role" to JsonPrimitive("user"), "content" to JsonPrimitive(prompt)))
-                        )
-                    ),
-                    "max_completion_tokens" to JsonPrimitive(2048)
-                )
-            )
-
-            val response: HttpResponse = kmpHttpClient.post(url) {
-                header(HttpHeaders.Authorization, "Bearer $apiKey")
-                contentType(ContentType.Application.Json)
-                setBody(payload.toString())
-            }
-
-            val bodyText = response.bodyAsText()
-            if (response.status == HttpStatusCode.OK) {
-                val json = Json.parseToJsonElement(bodyText)
-                val rawAnswer = json.jsonObject["choices"]
-                    ?.jsonArray?.firstOrNull()
-                    ?.jsonObject?.get("message")
-                    ?.jsonObject?.get("content")
-                    ?.jsonPrimitive?.content ?: ""
-
-                if (rawAnswer.isNotBlank()) cleanAiResponseText(rawAnswer) else "Grok returned an empty response."
-            } else {
-                "Grok API Error (${response.status.value})"
-            }
-        } catch (e: Exception) {
-            "Grok Connection Error: ${e.message ?: "Unable to connect"}"
-        }
+    /**
+     * Cerebras client entry point.
+     * Requests remain disabled until the secure backend integration is available.
+     */
+    suspend fun fetchCerebrasAiResponse(prompt: String): String {
+        return "Cerebras is ready to be connected. Live responses will be enabled when its secure API connection is configured."
     }
 
     suspend fun fetchHuggingFaceAiResponse(prompt: String): String {
