@@ -412,6 +412,12 @@ fun MultiMainApp() {
                         searchWord = sharedSearchWord,
                         onSearchWordChange = { sharedSearchWord = it },
                         isGlobalSearch = false,
+                        judgeSourceMessages = mapOf(
+                            "Gemini" to geminiMessages.toList(),
+                            "Hugging Face" to huggingFaceMessages.toList(),
+                            "OpenRouter" to openRouterMessages.toList(),
+                            "Cerebras" to cerebrasMessages.toList()
+                        ),
                         externalMessages = judgeMessages,
                         externalIsLoading = false
                     )
