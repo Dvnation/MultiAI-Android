@@ -11,6 +11,7 @@ struct ContentView: View {
     @State private var selectedTab = 0
     @State private var inputPrompt = ""
     @State private var isLoading = false
+    @State private var isMultiSearch = false
     @State private var messages: [ChatMessage] = []
 
     var activePlatformName: String {
@@ -37,13 +38,12 @@ struct ContentView: View {
 
                     Spacer()
 
-                    Text("KMP Shared ⚡")
-                        .font(.system(size: 11, weight: .semibold))
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 5)
-                        .background(Color(red: 0.06, green: 0.73, blue: 0.51).opacity(0.2))
-                        .foregroundColor(Color(red: 0.06, green: 0.73, blue: 0.51))
-                        .cornerRadius(12)
+                    Toggle("MultiSearch", isOn: $isMultiSearch)
+                        .labelsHidden()
+                        .tint(Color(red: 0.46, green: 0.34, blue: 0.84))
+                    Text(isMultiSearch ? "MULTI ON" : "MULTI OFF")
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundColor(Color(red: 0.72, green: 0.64, blue: 0.96))
                 }
                 .padding(.horizontal, 20)
                 .padding(.top, 8)
@@ -144,17 +144,38 @@ struct ContentView: View {
 
         Task {
             let aiReply: String
-            switch selectedTab {
-            case 0:
-                aiReply = try await AiService.shared.fetchGeminiAiResponse(prompt: trimmed)
-            case 1:
-                aiReply = try await AiService.shared.fetchHuggingFaceAiResponse(prompt: trimmed)
-            case 2:
-                aiReply = try await AiService.shared.fetchOpenRouterAiResponse(prompt: trimmed)
-            case 3:
-                aiReply = try await AiService.shared.fetchCerebrasAiResponse(prompt: trimmed)
-            default:
-                aiReply = try await AiService.shared.fetchGeminiAiResponse(prompt: trimmed)
+            if isMultiSearch {
+                async let gemini = AiService.shared.fetchGeminiAiResponse(prompt: trimmed)
+                async let huggingFace = AiService.shared.fetchHuggingFaceAiResponse(prompt: trimmed)
+                async let openRouter = AiService.shared.fetchOpenRouterAiResponse(prompt: trimmed)
+                async let cerebras = AiService.shared.fetchCerebrasAiResponse(prompt: trimmed)
+                let results = await (gemini, huggingFace, openRouter, cerebras)
+                aiReply = """
+                GEMINI
+                \(results.0)
+
+                HUGGING FACE
+                \(results.1)
+
+                OPENROUTER
+                \(results.2)
+
+                CEREBRAS
+                \(results.3)
+                """
+            } else {
+                switch selectedTab {
+                case 0:
+                    aiReply = try await AiService.shared.fetchGeminiAiResponse(prompt: trimmed)
+                case 1:
+                    aiReply = try await AiService.shared.fetchHuggingFaceAiResponse(prompt: trimmed)
+                case 2:
+                    aiReply = try await AiService.shared.fetchOpenRouterAiResponse(prompt: trimmed)
+                case 3:
+                    aiReply = try await AiService.shared.fetchCerebrasAiResponse(prompt: trimmed)
+                default:
+                    aiReply = "Judge AI evaluation will be available when the shared evaluation service is connected."
+                }
             }
 
             DispatchQueue.main.async {
