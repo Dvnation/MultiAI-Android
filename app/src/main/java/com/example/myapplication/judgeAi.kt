@@ -50,7 +50,7 @@ fun getLatestAiResponses(
     sourceMessages: Map<String, List<MessageData>>
 ): Map<String, String> {
 
-    val platforms = listOf("Gemini", "Hugging Face", "OpenRouter")
+    val platforms = listOf("Gemini", "Hugging Face", "OpenRouter", "Cerebras")
     val result = mutableMapOf<String, String>()
 
     for (platform in platforms) {
@@ -105,6 +105,7 @@ suspend fun getCloudflareJudgeResponse(
                         1. Gemini
                         2. Hugging Face
                         3. OpenRouter
+                        4. Cerebras
 
                         IMPORTANT RULES:
 
