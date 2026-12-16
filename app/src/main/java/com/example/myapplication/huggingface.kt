@@ -94,7 +94,7 @@ suspend fun getHuggingFaceResponse(history: List<MessageData>): String {
             }
         }
 
-        val groqApiKey = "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"
+        val groqApiKey = ""
 
         val payload = JsonObject(
             mapOf(
