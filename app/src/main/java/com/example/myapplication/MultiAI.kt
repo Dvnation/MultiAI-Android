@@ -268,7 +268,7 @@ fun AppSplashScreen(onTimeout: () -> Unit) {
             Spacer(modifier = Modifier.height(8.dp))
 
             Text(
-                text = "Gemini  •  Hugging Face  •  Grok  •  Judge AI",
+                text = "Gemini  •  Hugging Face  •  OpenRouter  •  Cerebras  •  Judge AI",
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Medium,
                 color = Color(0xFF00B86B)
@@ -333,7 +333,7 @@ fun SwipeableApp(onSignOut: () -> Unit = {}, onViewOnboarding: () -> Unit = {}) 
     val platformColors = listOf(
         Color(0xFF4285F4), // Gemini
         Color(0xFFFF6D00), // Hugging Face
-        Color(0xFF00B86B), // Grok
+        Color(0xFF7657D6), // OpenRouter
         Color(0xFF8B5CF6)  // Judge AI
     )
 
@@ -455,7 +455,7 @@ fun SwipeableApp(onSignOut: () -> Unit = {}, onViewOnboarding: () -> Unit = {}) 
                             val targetPage = when(platform) {
                                 "Gemini" -> 0
                                 "Hugging Face" -> 1
-                                "Grok" -> 2
+                                "OpenRouter" -> 2
                                 "Judge AI" -> 3
                                 else -> 0
                             }
@@ -635,7 +635,7 @@ fun SwipeableApp(onSignOut: () -> Unit = {}, onViewOnboarding: () -> Unit = {}) 
 
                         coroutineScope.launch {
                             try {
-                                val resp = getGrokResponse(grokMessages.toList())
+                                val resp = getOpenRouterResponse(grokMessages.toList())
                                 grokMessages.add(MessageData(resp, getCurrentTime(), true))
                             } catch (e: Exception) {
                                 grokMessages.add(MessageData("ERROR: ${e.localizedMessage}", getCurrentTime(), true))
@@ -651,14 +651,14 @@ fun SwipeableApp(onSignOut: () -> Unit = {}, onViewOnboarding: () -> Unit = {}) 
                 val pageNames = listOf(
                     "✨ GEMINI",
                     "🤗 HUGGING FACE",
-                    "🚀 GROK",
+                    "OPENROUTER",
                     "⚖️ JUDGE AI"
                 )
 
                 val platformColors = listOf(
                     Color(0xFF4285F4), // Gemini
                     Color(0xFFFF6D00), // Hugging Face
-                    Color(0xFF00B86B), // Grok
+                    Color(0xFF7657D6), // OpenRouter
                     Color(0xFF8B5CF6)  // Judge AI
                 )
 
@@ -734,7 +734,7 @@ fun SwipeableApp(onSignOut: () -> Unit = {}, onViewOnboarding: () -> Unit = {}) 
                             sourceMessages = mapOf(
                                 "Gemini" to geminiMessages.toList(),
                                 "Hugging Face" to hfMessages.toList(),
-                                "Grok" to grokMessages.toList()
+                                "OpenRouter" to grokMessages.toList()
                             )
                         )
                     }
@@ -842,7 +842,7 @@ fun SettingsPage(isGlobalSearch: Boolean, onGlobalSearchChange: (Boolean) -> Uni
                             )
                             Spacer(Modifier.height(4.dp))
                             Text(
-                                text = "Synchronize query typing & search across Gemini, Hugging Face, and Grok simultaneously.",
+                                text = "Synchronize query typing & search across Gemini, Hugging Face, OpenRouter, and Cerebras simultaneously.",
                                 fontSize = 13.sp,
                                 color = Color.Gray,
                                 lineHeight = 18.sp
@@ -1094,7 +1094,7 @@ fun WelcomeAuthPage(onNavigateToLogin: () -> Unit, onNavigateToRegister: () -> U
             Spacer(modifier = Modifier.height(8.dp))
 
             Text(
-                text = "Gemini • Hugging Face • Grok • Judge AI",
+                text = "Gemini • Hugging Face • OpenRouter • Cerebras • Judge AI",
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Medium,
                 color = Color(0xFF00B86B)

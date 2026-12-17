@@ -50,7 +50,7 @@ fun getLatestAiResponses(
     sourceMessages: Map<String, List<MessageData>>
 ): Map<String, String> {
 
-    val platforms = listOf("Gemini", "Hugging Face", "Grok")
+    val platforms = listOf("Gemini", "Hugging Face", "OpenRouter", "Cerebras")
     val result = mutableMapOf<String, String>()
 
     for (platform in platforms) {
@@ -86,137 +86,8 @@ fun getLatestAiResponses(
     return result
 }
 
-suspend fun getCloudflareJudgeResponse(
-    history: List<MessageData>
-): String = withContext(Dispatchers.IO) {
-
-    try {
-        val apiMessages = mutableListOf<JsonObject>()
-
-        apiMessages.add(
-            JsonObject(
-                mapOf(
-                    "role" to JsonPrimitive("system"),
-                    "content" to JsonPrimitive(
-                        """
-                        You are Judge AI, an independent expert evaluator.
-
-                        Your responsibility is to evaluate responses from:
-                        1. Gemini
-                        2. Hugging Face
-                        3. Grok
-
-                        IMPORTANT RULES:
-
-                        - Evaluate the actual responses supplied to you.
-                        - Never invent a response for a missing AI platform.
-                        - Never mistake the user's question for an AI response.
-                        - Identify which platform provides the strongest answer.
-                        - Check factual accuracy, relevance, completeness and clarity.
-                        - Identify agreements and disagreements.
-                        - Point out incorrect or unsupported claims.
-                        - Do not automatically favour any platform.
-                        - If a response is missing, clearly state that it is missing.
-                        - Provide a useful, detailed and well-organized conclusion.
-
-                        Follow the requested operation: Compare, Contrast,
-                        Tabulate or Merge.
-
-                        Be objective, analytical and precise.
-                        """.trimIndent()
-                    )
-                )
-            )
-        )
-
-        val trimmedHistory = history
-            .filter { it.content.isNotBlank() }
-            .takeLast(6)
-
-        trimmedHistory.forEach { message ->
-
-            val role = if (message.isFromAI) "assistant" else "user"
-
-            val content = message.content
-                .trim()
-                .take(5000)
-
-            apiMessages.add(
-                JsonObject(
-                    mapOf(
-                        "role" to JsonPrimitive(role),
-                        "content" to JsonPrimitive(content)
-                    )
-                )
-            )
-        }
-
-
-        val accountId = "2dd9cbbd4d8844579f4fdd1a2d067d28"
-        val cfToken = ""
-        val targetUrl =
-            "https://api.cloudflare.com/client/v4/accounts/$accountId/ai/run/@cf/meta/llama-3.1-8b-instruct"
-
-        val payload = JsonObject(
-            mapOf(
-                "messages" to JsonArray(apiMessages),
-                "max_tokens" to JsonPrimitive(2048)
-            )
-        )
-
-        val client = OkHttpClient.Builder()
-            .connectTimeout(30, java.util.concurrent.TimeUnit.SECONDS)
-            .readTimeout(90, java.util.concurrent.TimeUnit.SECONDS)
-            .writeTimeout(60, java.util.concurrent.TimeUnit.SECONDS)
-            .build()
-
-        val requestBody = payload.toString()
-            .toRequestBody("application/json; charset=utf-8".toMediaTypeOrNull())
-
-        val request = Request.Builder()
-            .url(targetUrl)
-            .addHeader("Authorization", "Bearer $cfToken")
-            .addHeader("Content-Type", "application/json")
-            .post(requestBody)
-            .build()
-
-        client.newCall(request).execute().use { response ->
-
-            val responseText = response.body?.string().orEmpty()
-
-            if (!response.isSuccessful) {
-                throw IllegalStateException(
-                    "Cloudflare Judge AI error ${response.code}: $responseText"
-                )
-            }
-
-            val json = Json.parseToJsonElement(responseText).jsonObject
-
-            val answer = json["result"]
-                ?.jsonObject
-                ?.get("response")
-                ?.jsonPrimitive
-                ?.content
-
-            if (answer.isNullOrBlank()) {
-                throw IllegalStateException(
-                    "Judge AI returned an empty response."
-                )
-            }
-
-            cleanResponseText(answer)
-        }
-
-    } catch (e: Exception) {
-
-        Log.e("JudgeAI", "Judge evaluation failed", e)
-
-        throw IllegalStateException(
-            "Judge AI could not complete the evaluation: ${e.localizedMessage}",
-            e
-        )
-    }
-}
+suspend fun getCloudflareJudgeResponse(history: List<MessageData>): String =
+    requestBackendAiResponse("Judge AI", history)
 @Composable
 fun JudgeAiNav(
     navController: NavController,
