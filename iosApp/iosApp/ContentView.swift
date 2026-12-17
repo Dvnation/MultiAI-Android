@@ -201,8 +201,8 @@ struct ContentView: View {
                         }
 
                         let evidence = included.map { name in
-                            "\(name) response:\\n\(available[name] ?? "")"
-                        }.joined(separator: "\\n\\n")
+                            "\(name) response:\n\(available[name] ?? "")"
+                        }.joined(separator: "\n\n")
 
                         let judgePrompt = """
                         Evaluate the following AI responses to the user's request.
