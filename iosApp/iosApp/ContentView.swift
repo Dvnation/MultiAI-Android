@@ -14,6 +14,7 @@ struct ContentView: View {
     @State private var isMultiSearch = false
     @State private var messages: [ChatMessage] = []
     @State private var providerResponses: [String: String] = [:]
+    @State private var providerResponseQuestions: [String: String] = [:]
 
     var activePlatformName: String {
         switch selectedTab {
@@ -193,10 +194,12 @@ struct ContentView: View {
                     default:
                         let available = providerResponses
                         let providerNames = ["Gemini", "Hugging Face", "OpenRouter", "Cerebras"]
-                        let included = providerNames.filter { !(available[$0] ?? "").isEmpty }
+                        let included = providerNames.filter {
+                            !(available[$0] ?? "").isEmpty && providerResponseQuestions[$0] == trimmed
+                        }
 
                         guard !included.isEmpty else {
-                            aiReply = "Run MultiSearch first so Judge AI has provider responses to evaluate."
+                            aiReply = "Run MultiSearch for this exact request first so Judge AI can compare matching provider responses."
                             break
                         }
 
@@ -225,6 +228,7 @@ struct ContentView: View {
             await MainActor.run {
                 for (provider, response) in newProviderResponses {
                     providerResponses[provider] = response
+                    providerResponseQuestions[provider] = trimmed
                 }
                 messages.append(ChatMessage(text: aiReply, isFromAI: true))
                 isLoading = false
