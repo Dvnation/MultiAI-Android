@@ -13,6 +13,7 @@ struct ContentView: View {
     @State private var isLoading = false
     @State private var isMultiSearch = false
     @State private var messages: [ChatMessage] = []
+    @State private var providerResponses: [String: String] = [:]
 
     var activePlatformName: String {
         switch selectedTab {
@@ -138,47 +139,93 @@ struct ContentView: View {
         let trimmed = inputPrompt.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
 
+        let requestedTab = selectedTab
+        let runMultiSearch = isMultiSearch && requestedTab != 4
         messages.append(ChatMessage(text: trimmed, isFromAI: false))
         inputPrompt = ""
         isLoading = true
 
         Task {
-            let aiReply: String
-            if isMultiSearch {
-                async let gemini = AiService.shared.fetchGeminiAiResponse(prompt: trimmed)
-                async let huggingFace = AiService.shared.fetchHuggingFaceAiResponse(prompt: trimmed)
-                async let openRouter = AiService.shared.fetchOpenRouterAiResponse(prompt: trimmed)
-                async let cerebras = AiService.shared.fetchCerebrasAiResponse(prompt: trimmed)
-                let results = try await (gemini, huggingFace, openRouter, cerebras)
-                aiReply = """
-                GEMINI
-                \(results.0)
+            var aiReply = ""
+            var newProviderResponses: [String: String] = [:]
 
-                HUGGING FACE
-                \(results.1)
+            do {
+                if runMultiSearch {
+                    async let gemini = AiService.shared.fetchGeminiAiResponse(prompt: trimmed)
+                    async let huggingFace = AiService.shared.fetchHuggingFaceAiResponse(prompt: trimmed)
+                    async let openRouter = AiService.shared.fetchOpenRouterAiResponse(prompt: trimmed)
+                    async let cerebras = AiService.shared.fetchCerebrasAiResponse(prompt: trimmed)
+                    let results = try await (gemini, huggingFace, openRouter, cerebras)
 
-                OPENROUTER
-                \(results.2)
+                    newProviderResponses = [
+                        "Gemini": results.0,
+                        "Hugging Face": results.1,
+                        "OpenRouter": results.2,
+                        "Cerebras": results.3
+                    ]
+                    aiReply = """
+                    GEMINI
+                    \(results.0)
 
-                CEREBRAS
-                \(results.3)
-                """
-            } else {
-                switch selectedTab {
-                case 0:
-                    aiReply = try await AiService.shared.fetchGeminiAiResponse(prompt: trimmed)
-                case 1:
-                    aiReply = try await AiService.shared.fetchHuggingFaceAiResponse(prompt: trimmed)
-                case 2:
-                    aiReply = try await AiService.shared.fetchOpenRouterAiResponse(prompt: trimmed)
-                case 3:
-                    aiReply = try await AiService.shared.fetchCerebrasAiResponse(prompt: trimmed)
-                default:
-                    aiReply = try await AiService.shared.fetchJudgeAiResponse(prompt: trimmed)
+                    HUGGING FACE
+                    \(results.1)
+
+                    OPENROUTER
+                    \(results.2)
+
+                    CEREBRAS
+                    \(results.3)
+                    """
+                } else {
+                    switch requestedTab {
+                    case 0:
+                        aiReply = try await AiService.shared.fetchGeminiAiResponse(prompt: trimmed)
+                        newProviderResponses["Gemini"] = aiReply
+                    case 1:
+                        aiReply = try await AiService.shared.fetchHuggingFaceAiResponse(prompt: trimmed)
+                        newProviderResponses["Hugging Face"] = aiReply
+                    case 2:
+                        aiReply = try await AiService.shared.fetchOpenRouterAiResponse(prompt: trimmed)
+                        newProviderResponses["OpenRouter"] = aiReply
+                    case 3:
+                        aiReply = try await AiService.shared.fetchCerebrasAiResponse(prompt: trimmed)
+                        newProviderResponses["Cerebras"] = aiReply
+                    default:
+                        let available = providerResponses
+                        let providerNames = ["Gemini", "Hugging Face", "OpenRouter", "Cerebras"]
+                        let included = providerNames.filter { !(available[$0] ?? "").isEmpty }
+
+                        guard !included.isEmpty else {
+                            aiReply = "Run MultiSearch first so Judge AI has provider responses to evaluate."
+                            break
+                        }
+
+                        let evidence = included.map { name in
+                            "\(name) response:\\n\(available[name] ?? "")"
+                        }.joined(separator: "\\n\\n")
+
+                        let judgePrompt = """
+                        Evaluate the following AI responses to the user's request.
+
+                        USER REQUEST:
+                        \(trimmed)
+
+                        PROVIDER RESPONSES:
+                        \(evidence)
+
+                        Provide a fair comparison: identify points of agreement and disagreement, assess accuracy and completeness, note any unsupported claims, and give a concise best combined answer. Do not invent missing provider responses.
+                        """
+                        aiReply = try await AiService.shared.fetchJudgeAiResponse(prompt: judgePrompt)
+                    }
                 }
+            } catch {
+                aiReply = "Unable to complete the request. Please try again. (\(error.localizedDescription))"
             }
 
-            DispatchQueue.main.async {
+            await MainActor.run {
+                for (provider, response) in newProviderResponses {
+                    providerResponses[provider] = response
+                }
                 messages.append(ChatMessage(text: aiReply, isFromAI: true))
                 isLoading = false
             }
