@@ -5,14 +5,9 @@ import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.graphics.Color
 import androidx.navigation.NavController
 
-/**
- * OpenRouter integration point.
- * Live requests are intentionally disabled until a secure backend route is configured.
- * No provider credential is stored in the Android application.
- */
-suspend fun getOpenRouterResponse(history: List<MessageData>): String {
-    return "OpenRouter is ready to be connected. Live responses will be enabled when its secure API connection is configured."
-}
+/** OpenRouter requests are securely proxied through the MultiAI backend. */
+suspend fun getOpenRouterResponse(history: List<MessageData>): String =
+    requestBackendAiResponse("OpenRouter", history)
 
 @Composable
 fun GrokNav(
