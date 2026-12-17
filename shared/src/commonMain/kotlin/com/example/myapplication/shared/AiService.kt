@@ -6,106 +6,55 @@ import io.ktor.http.*
 import kotlinx.serialization.json.*
 
 object AiService {
+    private const val backendUrl = "https://multisearch-ai-backend.onrender.com"
 
-    suspend fun fetchGeminiAiResponse(prompt: String): String {
+    private suspend fun requestProvider(platform: String, prompt: String): String {
         return try {
-            val systemPrompt = "You are Gemini, an intelligent, helpful AI assistant. Provide clear, detailed, well-formatted answers."
-            val apiKey = ""
-            val url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=$apiKey"
+            val payload = buildJsonObject {
+                put("platform", platform)
+                putJsonArray("messages") {
+                    add(buildJsonObject {
+                        put("content", prompt)
+                        put("time", "")
+                        put("isFromAI", false)
+                    })
+                }
+            }
 
-            val payload = JsonObject(
-                mapOf(
-                    "system_instruction" to JsonObject(
-                        mapOf("parts" to JsonArray(listOf(JsonObject(mapOf("text" to JsonPrimitive(systemPrompt))))))
-                    ),
-                    "contents" to JsonArray(
-                        listOf(JsonObject(mapOf("role" to JsonPrimitive("user"), "parts" to JsonArray(listOf(JsonObject(mapOf("text" to JsonPrimitive(prompt))))))))
-                    ),
-                    "generationConfig" to JsonObject(mapOf("maxOutputTokens" to JsonPrimitive(2048)))
-                )
-            )
-
-            val response: HttpResponse = kmpHttpClient.post(url) {
+            val response: HttpResponse = kmpHttpClient.post("$backendUrl/api/ai/chat") {
                 contentType(ContentType.Application.Json)
+                accept(ContentType.Application.Json)
                 setBody(payload.toString())
             }
 
-            val bodyText = response.bodyAsText()
-            if (response.status == HttpStatusCode.OK) {
-                val json = Json.parseToJsonElement(bodyText)
-                val rawAnswer = json.jsonObject["candidates"]
-                    ?.jsonArray?.firstOrNull()
-                    ?.jsonObject?.get("content")
-                    ?.jsonObject?.get("parts")
-                    ?.jsonArray?.firstOrNull()
-                    ?.jsonObject?.get("text")
-                    ?.jsonPrimitive?.content ?: ""
-
-                if (rawAnswer.isNotBlank()) cleanAiResponseText(rawAnswer) else "Gemini returned an empty response."
+            val responseText = response.bodyAsText()
+            if (!response.status.isSuccess()) {
+                val detail = runCatching {
+                    Json.parseToJsonElement(responseText).jsonObject["error"]?.jsonPrimitive?.content
+                }.getOrNull()
+                "$platform is temporarily unavailable (${response.status.value}). ${detail ?: "Please try again."}"
             } else {
-                "Gemini API Error (${response.status.value})"
+                val answer = Json.parseToJsonElement(responseText).jsonObject["response"]?.jsonPrimitive?.content.orEmpty()
+                if (answer.isBlank()) "$platform returned an empty response. Please try again."
+                else cleanAiResponseText(answer)
             }
-        } catch (e: Exception) {
-            "Gemini Connection Error: ${e.message ?: "Unable to connect"}"
+        } catch (error: Exception) {
+            "$platform connection error: ${error.message ?: "Unable to reach the MultiAI server."}"
         }
     }
 
-    /**
-     * OpenRouter client entry point.
-     * Requests remain disabled until the secure backend integration is available.
-     */
-    suspend fun fetchOpenRouterAiResponse(prompt: String): String {
-        return "OpenRouter is ready to be connected. Live responses will be enabled when its secure API connection is configured."
-    }
+    suspend fun fetchGeminiAiResponse(prompt: String): String =
+        requestProvider("Gemini", prompt)
 
-    /**
-     * Cerebras client entry point.
-     * Requests remain disabled until the secure backend integration is available.
-     */
-    suspend fun fetchCerebrasAiResponse(prompt: String): String {
-        return "Cerebras is ready to be connected. Live responses will be enabled when its secure API connection is configured."
-    }
+    suspend fun fetchHuggingFaceAiResponse(prompt: String): String =
+        requestProvider("Hugging Face", prompt)
 
-    suspend fun fetchHuggingFaceAiResponse(prompt: String): String {
-        return try {
-            val apiKey = ""
-            if (apiKey.isBlank()) return "Hugging Face is waiting for secure backend configuration."
-            val url = "https://api.groq.com/openai/v1/chat/completions"
+    suspend fun fetchOpenRouterAiResponse(prompt: String): String =
+        requestProvider("OpenRouter", prompt)
 
-            val payload = JsonObject(
-                mapOf(
-                    "model" to JsonPrimitive("qwen/qwen3.8-27b"),
-                    "messages" to JsonArray(
-                        listOf(
-                            JsonObject(mapOf("role" to JsonPrimitive("system"), "content" to JsonPrimitive("You are Hugging Face AI assistant."))),
-                            JsonObject(mapOf("role" to JsonPrimitive("user"), "content" to JsonPrimitive(prompt)))
-                        )
-                    ),
-                    "max_completion_tokens" to JsonPrimitive(2048)
-                )
-            )
+    suspend fun fetchCerebrasAiResponse(prompt: String): String =
+        requestProvider("Cerebras", prompt)
 
-            val response: HttpResponse = kmpHttpClient.post(url) {
-                header(HttpHeaders.Authorization, "Bearer $apiKey")
-                contentType(ContentType.Application.Json)
-                setBody(payload.toString())
-            }
-
-            val bodyText = response.bodyAsText()
-            if (response.status == HttpStatusCode.OK) {
-                val json = Json.parseToJsonElement(bodyText)
-                val rawAnswer = json.jsonObject["choices"]
-                    ?.jsonArray?.firstOrNull()
-                    ?.jsonObject?.get("message")
-                    ?.jsonObject?.get("content")
-                    ?.jsonPrimitive?.content ?: ""
-
-                if (rawAnswer.isNotBlank()) cleanAiResponseText(rawAnswer) else "Hugging Face returned an empty response."
-            } else {
-                "Hugging Face API Error (${response.status.value})"
-            }
-        } catch (e: Exception) {
-            "Hugging Face Connection Error: ${e.message ?: "Unable to connect"}"
-        }
-    }
+    suspend fun fetchJudgeAiResponse(prompt: String): String =
+        requestProvider("Judge AI", prompt)
 }
