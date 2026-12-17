@@ -174,7 +174,7 @@ struct ContentView: View {
                 case 3:
                     aiReply = try await AiService.shared.fetchCerebrasAiResponse(prompt: trimmed)
                 default:
-                    aiReply = "Judge AI evaluation will be available when the shared evaluation service is connected."
+                    aiReply = try await AiService.shared.fetchJudgeAiResponse(prompt: trimmed)
                 }
             }
 
